@@ -66,3 +66,22 @@ def test_limpar_titulo():
     assert limpar_titulo("✳ Minha conversa") == "Minha conversa"
     assert limpar_titulo("◑ Outra") == "Outra"
     assert limpar_titulo(None) == ""
+
+
+def test_pergunta_com_marca_simples():
+    tela = ["  Ask · Pergunta",
+            "  Quando o Claude faz uma pergunta, o que não funciona?",
+            "  > 1. Não avisa",
+            "       O app não fala que tem uma pergunta.",
+            "    2. Número não escolhe",
+            "       Digitar o número não escolhe.",
+            "    3. Type something else",
+            "  ↑/↓ to navigate · enter to select · esc to cancel"]
+    e = achar_escolha(tela)
+    assert e["opcoes"] == ["Não avisa", "Número não escolhe", "Type something else"]
+    assert e["marcada"] == 0
+    assert "não funciona" in e["pergunta"]
+
+
+def test_linha_do_pedido_nao_vira_pergunta():
+    assert achar_escolha(["> oi tudo bem", "  ? for shortcuts"]) is None

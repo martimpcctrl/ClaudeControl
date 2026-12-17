@@ -272,6 +272,14 @@ def bloco_sendo_escrito(linhas):
 
 
 _BORDA = re.compile(r"[│╭╮╰╯┃]")
+# Algumas versões do Claude marcam a opção escolhida com ">" em vez de "❯": vira "❯" antes de procurar.
+_MARCA_SIMPLES = re.compile(r"^([\s│┃]*)>(?=\s)")
+
+
+def trocar_marca(linhas):
+    return [_MARCA_SIMPLES.sub(lambda m: m.group(1) + "❯", l) for l in linhas]
+
+
 _OPCAO = re.compile(r"^(❯\s*)?(\d+)\.\s+(.*\S)\s*$")
 
 
@@ -280,6 +288,7 @@ def achar_escolha(linhas):
     devolve {"pergunta", "opcoes", "marcada", "assinatura"}; senão None. `marcada` é o índice do ❯."""
     if not linhas:
         return None
+    linhas = trocar_marca(linhas)
     limpas = [_BORDA.sub("", l).strip() for l in linhas]
     achadas = []   # (linha, número, texto, marcada)
     for i, l in enumerate(limpas):

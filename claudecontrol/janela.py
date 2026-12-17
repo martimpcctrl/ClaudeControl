@@ -11,7 +11,7 @@ import wx
 from . import atualizador
 from .comandos import COMANDOS
 from .config import PASTA_CONFIG, carregar_config, salvar_config
-from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolha, bloco_sendo_escrito, info_do_console,
+from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolha, trocar_marca, bloco_sendo_escrito, info_do_console,
                       ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, titulo_do_console, user32)
 from .conversas import (arquivos_recentes, conversa_do_processo, ler_conversa, limpar_markdown, mapa_de_titulos, normalizar,
                         para_caixa)
@@ -60,10 +60,14 @@ class ClaudeControl(wx.Frame):
         self.CreateStatusBar()
         # Na janela inteira, antes dos menus e do próprio campo: assim o Enter sempre chega.
         self.Bind(wx.EVT_CHAR_HOOK, self._tecla_no_campo)
+        self.campo.Bind(wx.EVT_TEXT, self._texto_mudou)
 
         self.timer = wx.Timer(self)          # acompanha a resposta (só depois de um envio)
         self.Bind(wx.EVT_TIMER, self._ao_timer, self.timer)
         self.timer_voz = wx.Timer(self)      # espera você parar de ditar
+        self.timer_pergunta = wx.Timer(self)  # vê se o Claude fez uma pergunta, mesmo sem você ter enviado nada
+        self.Bind(wx.EVT_TIMER, self._ao_timer_pergunta, self.timer_pergunta)
+        self.timer_pergunta.Start(2000)
         self.Bind(wx.EVT_TIMER, self._ao_timer_voz, self.timer_voz)
         self.Bind(wx.EVT_CLOSE, self._ao_fechar)
 
@@ -375,7 +379,7 @@ class ClaudeControl(wx.Frame):
             self.Raise()
 
     def _ao_fechar(self, e):
-        for t in (self.timer, self.timer_voz):
+        for t in (self.timer, self.timer_voz, self.timer_pergunta):
             t.Stop()
         if self.escondida and self.cfg["mostrar_ao_fechar"]:
             self._mostrar_janela(True)
@@ -528,7 +532,7 @@ class ClaudeControl(wx.Frame):
         self.escolha = escolha
         numeradas = ["%d. %s" % (i + 1, o) for i, o in enumerate(escolha["opcoes"])]
         self.caixa.SetValue(para_caixa("Pergunta do Claude:\n" + escolha["pergunta"] + "\n\n" + "\n".join(numeradas) +
-                                       "\n\nDigite o número no campo de pedido e aperte Enter. Shift+Esc cancela."))
+                                       "\n\nDigite o número no campo de pedido: escolhe na hora, sem Enter. Shift+Esc cancela."))
         self.caixa.SetInsertionPoint(0)
         self.texto_vivo = ""
         self.SetStatusText("O Claude está esperando a sua escolha")
@@ -537,7 +541,7 @@ class ClaudeControl(wx.Frame):
         self.campo.SetFocus()
         falar("Pergunta do Claude: " + escolha["pergunta"] + ". Opções: " +
               " ".join("%d, %s." % (i + 1, o) for i, o in enumerate(escolha["opcoes"])) +
-              " Digite o número e aperte Enter.")
+              " Digite o número.")
 
     def _responder_escolha(self, texto):
         escolha = self.escolha
@@ -555,6 +559,8 @@ class ClaudeControl(wx.Frame):
         self.escolha_respondida = escolha["assinatura"]
         self.escolha = None
         self.campo.SetValue("")
+        if not self.timer.IsRunning():
+            self._comecar_a_acompanhar(len(ler_conversa(self.arquivo)[0]) if self.arquivo else 0)
         self.SetStatusText("Claude escrevendo...")
         if self.vendo_vivo:
             self.caixa.SetValue("")
@@ -589,7 +595,7 @@ class ClaudeControl(wx.Frame):
         self.caixa.SetValue("\r\n".join(linhas))
         self.caixa.SetInsertionPoint(0)
         self.SetStatusText("Tela do Claude")
-        escolhida = next((l.strip() for l in linhas if "❯" in l), "").replace("❯", "").strip()
+        escolhida = next((l.strip() for l in trocar_marca(linhas) if "❯" in l), "").replace("❯", "").strip()
         if falar_opcao:
             falar(escolhida or "Tela do Claude atualizada.")
         else:
@@ -627,6 +633,32 @@ class ClaudeControl(wx.Frame):
             return True
         self.conectar(False)
         return bool(self.pid)
+
+    def _texto_mudou(self, e):
+        # Numa pergunta do Claude, o número escolhe na hora, como no próprio Claude (até 9 opções).
+        e.Skip()
+        texto = self.campo.GetValue().strip()
+        if self.escolha and len(self.escolha["opcoes"]) <= 9 and len(texto) == 1 and texto.isdigit():
+            wx.CallAfter(self._enter_no_campo, None)
+
+    def _ao_timer_pergunta(self, e):
+        # Enquanto acompanha uma resposta, o outro timer já cuida das perguntas.
+        if self.timer.IsRunning() or not self.pid or self.ditando:
+            return
+        linhas = ler_tela(self.pid)
+        if linhas is None:
+            return
+        escolha = achar_escolha(linhas)
+        if not escolha:
+            self.escolha = None
+            self.escolha_respondida = ""
+            return
+        if escolha["assinatura"] == self.escolha_respondida:
+            return
+        if not self.escolha or self.escolha["assinatura"] != escolha["assinatura"]:
+            self._anunciar_escolha(escolha)
+        else:
+            self.escolha["marcada"] = escolha["marcada"]
 
     def _tecla_no_campo(self, e):
         if wx.Window.FindFocus() is not self.campo:
