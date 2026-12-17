@@ -13,7 +13,7 @@ from .comandos import COMANDOS
 from .config import PASTA_CONFIG, carregar_config, salvar_config
 from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolha, bloco_sendo_escrito, info_do_console,
                       ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, titulo_do_console, user32)
-from .conversas import (arquivos_recentes, ler_conversa, limpar_markdown, mapa_de_titulos, normalizar,
+from .conversas import (arquivos_recentes, conversa_do_processo, ler_conversa, limpar_markdown, mapa_de_titulos, normalizar,
                         para_caixa)
 from . import legal
 from .dialogos import DialogoAjuda, DialogoConfig, DialogoTexto
@@ -152,7 +152,11 @@ class ClaudeControl(wx.Frame):
 
     # ----- achar, abrir e esconder o Claude -----
 
-    def _arquivo_do_titulo(self, titulo, mapa=None):
+    def _arquivo_do_titulo(self, titulo, mapa=None, pid=None):
+        # O jeito certo: o Claude Code diz qual conversa cada processo usa. O título é só para Claude antigo.
+        achado = conversa_do_processo(self.cfg, pid) if pid else None
+        if achado:
+            return achado
         mapa = mapa if mapa is not None else mapa_de_titulos(self.cfg)
         achado = mapa.get(limpar_titulo(titulo))
         if achado:
@@ -168,7 +172,7 @@ class ClaudeControl(wx.Frame):
             titulo, janela = info_do_console(pid)
             if titulo is None:
                 continue
-            arq, conta = self._arquivo_do_titulo(titulo, mapa)
+            arq, conta = self._arquivo_do_titulo(titulo, mapa, pid)
             achados.append((pid, limpar_titulo(titulo) or "Claude", janela, arq, conta))
         return achados
 
@@ -215,8 +219,16 @@ class ClaudeControl(wx.Frame):
             self._mostrar_janela(False)
 
     def _rever_arquivo(self):
-        # Conversa nova só ganha nome depois do primeiro pedido: procura de novo pelo título.
+        # Conversa nova só ganha arquivo depois do primeiro pedido, e o /clear troca de arquivo: procura de novo.
         if not self.pid:
+            return
+        pela_sessao = conversa_do_processo(self.cfg, self.pid)
+        if pela_sessao or self.arquivo:
+            arq, conta = pela_sessao or (None, self.conta)
+            if arq and arq != self.arquivo:
+                self.arquivo, self.conta = arq, conta
+                self.nome_conversa = limpar_titulo(titulo_do_console(self.pid) or "") or self.nome_conversa
+                self.SetTitle("Claude Control - %s (conta %d)" % (self.nome_conversa, conta))
             return
         titulo = titulo_do_console(self.pid)
         if titulo:
@@ -332,8 +344,7 @@ class ClaudeControl(wx.Frame):
     # ----- ler -----
 
     def atualizar(self, anunciar_conversa=False, silencioso=False):
-        if not self.arquivo:
-            self._rever_arquivo()
+        self._rever_arquivo()
         if not self.arquivo:
             if not self.pid:
                 self.conectar(True)
@@ -436,10 +447,9 @@ class ClaudeControl(wx.Frame):
         if time.time() - self.esperando_desde > 1800:
             self.timer.Stop()
             return
+        self._rever_arquivo()
         if not self.arquivo:
-            self._rever_arquivo()
-            if not self.arquivo:
-                return
+            return
         brutas, terminou, andamento = ler_conversa(self.arquivo)
         if terminou and len(brutas) > self.qtd_ao_enviar:
             self.timer.Stop()

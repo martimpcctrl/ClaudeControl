@@ -25,6 +25,22 @@ def arquivos_recentes(cfg):
     return arqs
 
 
+def conversa_do_processo(cfg, pid):
+    """(arquivo, conta) da conversa do Claude com este número de processo, pelo arquivo sessions/<pid>.json que o
+    Claude Code guarda. O arquivo vem None se a conversa ainda não tem nada escrito. None se não achou o processo."""
+    for conta, pasta in pastas_das_contas(cfg):
+        try:
+            with open(os.path.join(pasta, "sessions", "%d.json" % pid), encoding="utf-8") as f:
+                sessao = json.load(f).get("sessionId")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not sessao:
+            continue
+        achados = glob.glob(os.path.join(pasta, "projects", "*", sessao + ".jsonl"))
+        return (achados[0] if achados else None), conta
+    return None
+
+
 def titulo_da_conversa(arq):
     titulo = ""
     try:

@@ -73,3 +73,17 @@ def test_limpar_markdown():
 def test_normalizar_e_caixa():
     assert normalizar("- **Oi** mundo") == "Oimundo"
     assert para_caixa("a\nb") == "a\r\nb"
+
+
+def test_conversa_pelo_numero_do_processo(tmp_path, monkeypatch):
+    from claudecontrol import conversas
+    pasta = tmp_path / ".claude"
+    (pasta / "sessions").mkdir(parents=True)
+    (pasta / "projects" / "C--pasta").mkdir(parents=True)
+    (pasta / "sessions" / "123.json").write_text(json.dumps({"pid": 123, "sessionId": "abc"}), encoding="utf-8")
+    monkeypatch.setattr(conversas, "pastas_das_contas", lambda cfg: [(1, str(pasta))])
+    assert conversas.conversa_do_processo({}, 123) == (None, 1)   # conversa nova, ainda sem arquivo
+    arq = pasta / "projects" / "C--pasta" / "abc.jsonl"
+    arq.write_text("", encoding="utf-8")
+    assert conversas.conversa_do_processo({}, 123) == (str(arq), 1)
+    assert conversas.conversa_do_processo({}, 999) is None
