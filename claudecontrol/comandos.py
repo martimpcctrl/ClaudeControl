@@ -46,6 +46,7 @@ ATALHOS = [
     ("Shift+Esc", "Manda Esc para o Claude: fecha o menu dele ou interrompe. Na chamada, encerra a chamada."),
     ("Alt+M", "Troca o modo do Claude (como o Shift+Tab lá)."),
     ("Ctrl+J", "Mostra ou esconde a janela do Claude."),
+    ("Ctrl+N", "Conversa nova no Claude aberto (como o /clear). Sem nenhum Claude aberto, abre um."),
     ("Ctrl+1 / Ctrl+2", "Abre um Claude novo com a conta 1 ou a conta 2, na pasta das configurações (seção Contas)."),
     ("Ctrl+Shift+1 / Ctrl+Shift+2", "Abre um Claude novo com a conta 1 ou a 2, escolhendo a pasta na hora."),
     ("Ctrl+vírgula", "Configurações do Claude Control."),

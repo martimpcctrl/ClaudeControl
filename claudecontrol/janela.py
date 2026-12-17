@@ -31,6 +31,7 @@ class ClaudeControl(wx.Frame):
         self.janela_claude = None
         self.escondida = False
         self.arquivo = None
+        self.arquivo_limpo = None        # conversa deixada pelo Ctrl+N: não volta para ela
         self.nome_conversa = ""
         self.respostas = []
         self.indice = -1
@@ -57,7 +58,8 @@ class ClaudeControl(wx.Frame):
         sz.Add(self.campo, 0, wx.EXPAND | wx.ALL, 6)
         p.SetSizer(sz)
         self.CreateStatusBar()
-        self.campo.Bind(wx.EVT_KEY_DOWN, self._tecla_no_campo)
+        # Na janela inteira, antes dos menus e do próprio campo: assim o Enter sempre chega.
+        self.Bind(wx.EVT_CHAR_HOOK, self._tecla_no_campo)
 
         self.timer = wx.Timer(self)          # acompanha a resposta (só depois de um envio)
         self.Bind(wx.EVT_TIMER, self._ao_timer, self.timer)
@@ -121,6 +123,7 @@ class ClaudeControl(wx.Frame):
         barra.Append(mt, "&Tela do Claude")
 
         mj = wx.Menu()
+        self._item(mj, "&Nova conversa\tCtrl+N", lambda e: self.nova_conversa())
         self._item(mj, "&Mostrar ou esconder a janela do Claude\tCtrl+J", lambda e: self.alternar_janela())
         self._item(mj, "&Procurar o Claude de novo", lambda e: self.conectar(True))
         self._item(mj, "&Escolher outro Claude aberto...", lambda e: self.escolher_claude())
@@ -225,7 +228,7 @@ class ClaudeControl(wx.Frame):
         pela_sessao = conversa_do_processo(self.cfg, self.pid)
         if pela_sessao or self.arquivo:
             arq, conta = pela_sessao or (None, self.conta)
-            if arq and arq != self.arquivo:
+            if arq and arq != self.arquivo and arq != self.arquivo_limpo:
                 self.arquivo, self.conta = arq, conta
                 self.nome_conversa = limpar_titulo(titulo_do_console(self.pid) or "") or self.nome_conversa
                 self.SetTitle("Claude Control - %s (conta %d)" % (self.nome_conversa, conta))
@@ -306,6 +309,32 @@ class ClaudeControl(wx.Frame):
         self.caixa.SetValue("")
         self.arquivo = None   # conversa nova: o arquivo aparece depois do primeiro pedido
         falar("Claude da conta %d pronto." % conta)
+
+    def nova_conversa(self):
+        """Começa uma conversa nova no Claude aberto (/clear). Sem nenhum Claude aberto, abre um."""
+        if not (self.pid and self.pid in pids_do_claude()):
+            self.conectar(False)
+        if not self.pid:
+            self.abrir_claude(self.conta or 1)
+            return
+        if not mandar_teclas(self.pid, "/clear"):
+            falar("Não consegui falar com o Claude.")
+            return
+        time.sleep(0.3)
+        mandar_teclas(self.pid, teclas=[ENTER])
+        self.timer.Stop()
+        self.escolha = None
+        self.respostas = []
+        self.indice = -1
+        self.vendo_vivo = False
+        self.texto_vivo = ""
+        self.arquivo_limpo = self.arquivo
+        self.arquivo = None   # o arquivo da conversa nova aparece depois do primeiro pedido
+        self.caixa.SetValue("")
+        self.SetStatusText("Conversa nova")
+        self.campo.SetValue("")
+        self.campo.SetFocus()
+        falar("Conversa nova. Pode fazer o pedido.")
 
     def _mostrar_janela(self, mostrar):
         if not self.janela_claude or not user32.IsWindow(self.janela_claude):
@@ -589,9 +618,15 @@ class ClaudeControl(wx.Frame):
         return bool(self.pid)
 
     def _tecla_no_campo(self, e):
+        if wx.Window.FindFocus() is not self.campo:
+            e.Skip()
+            return
         tecla = e.GetKeyCode()
-        if tecla in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and not (e.ShiftDown() or e.ControlDown() or e.AltDown()):
-            self._enter_no_campo(None)
+        if tecla in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and not (e.ControlDown() or e.AltDown()):
+            if e.ShiftDown():
+                self.campo.WriteText("\n")   # linha nova de verdade (o campo sozinho poria uma quebra "mole")
+            else:
+                self._enter_no_campo(None)
             return
         if tecla == wx.WXK_TAB and not e.ControlDown():
             # No campo de várias linhas o Tab escreveria um Tab: aqui ele continua passando para o próximo controle.
@@ -614,7 +649,8 @@ class ClaudeControl(wx.Frame):
         if not self._tem_claude():
             return False
         # Mantém as linhas (viram linhas novas no pedido do Claude); só tira espaços sobrando.
-        linhas = [" ".join(l.split()) for l in texto.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+        texto = texto.replace("\r\n", "\n").replace("\r", "\n").replace("\x0b", "\n")
+        linhas = [" ".join(l.split()) for l in texto.split("\n")]
         texto = "\n".join(linhas).strip("\n")
         qtd = len(ler_conversa(self.arquivo)[0]) if self.arquivo else 0
         if not mandar_teclas(self.pid, texto):
