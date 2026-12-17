@@ -4,13 +4,14 @@ import shutil
 import subprocess
 import threading
 import time
+import winsound
 
 import wx
 
 from . import atualizador
 from .comandos import COMANDOS
 from .config import PASTA_CONFIG, carregar_config, salvar_config
-from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, bloco_sendo_escrito, info_do_console,
+from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolha, bloco_sendo_escrito, info_do_console,
                       ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, titulo_do_console, user32)
 from .conversas import (arquivos_recentes, ler_conversa, limpar_markdown, mapa_de_titulos, normalizar,
                         para_caixa)
@@ -39,6 +40,8 @@ class Leitor(wx.Frame):
         self.ditando = False
         self.chamada = False
         self.mudo = False
+        self.escolha = None              # pergunta do Claude esperando você digitar o número
+        self.escolha_respondida = ""     # a que você já respondeu (não avisa de novo enquanto some da tela)
 
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)
@@ -403,15 +406,64 @@ class Leitor(wx.Frame):
             if self.cfg["avisar_resposta"] and not self.chamada:
                 self._falar_resposta("Resposta pronta. ")
             return
+        linhas = ler_tela(self.pid) if self.pid else None
+        escolha = achar_escolha(linhas)
+        if escolha and escolha["assinatura"] != self.escolha_respondida:
+            if not self.escolha or self.escolha["assinatura"] != escolha["assinatura"]:
+                self._anunciar_escolha(escolha)
+            else:
+                self.escolha["marcada"] = escolha["marcada"]
+            return
+        self.escolha = None
+        if not escolha:
+            self.escolha_respondida = ""
         if not self.vendo_vivo:
             return
         partes = [limpar_markdown(t) if self.cfg["tirar_markdown"] else t for t in andamento]
-        tela = bloco_sendo_escrito(ler_tela(self.pid)) if self.pid else ""
+        tela = bloco_sendo_escrito(linhas)
         if tela:
             ja_tem = normalizar("\n".join(partes + brutas[-1:]))
             if normalizar(tela)[:40] not in ja_tem:
                 partes.append(tela)
         self._por_texto_vivo("\n\n".join(partes))
+
+    # ----- perguntas do Claude (escolha pelo número) -----
+
+    def _anunciar_escolha(self, escolha):
+        self.escolha = escolha
+        numeradas = ["%d. %s" % (i + 1, o) for i, o in enumerate(escolha["opcoes"])]
+        self.caixa.SetValue(para_caixa("Pergunta do Claude:\n" + escolha["pergunta"] + "\n\n" + "\n".join(numeradas) +
+                                       "\n\nDigite o número no campo de pedido e aperte Enter. Shift+Esc cancela."))
+        self.caixa.SetInsertionPoint(0)
+        self.texto_vivo = ""
+        self.SetStatusText("O Claude está esperando a sua escolha")
+        winsound.MessageBeep(winsound.MB_ICONASTERISK)
+        self.campo.SetValue("")
+        self.campo.SetFocus()
+        falar("Pergunta do Claude: " + escolha["pergunta"] + ". Opções: " +
+              " ".join("%d, %s." % (i + 1, o) for i, o in enumerate(escolha["opcoes"])) +
+              " Digite o número e aperte Enter.")
+
+    def _responder_escolha(self, texto):
+        escolha = self.escolha
+        n = int(texto) if texto.isdigit() else 0
+        if not 1 <= n <= len(escolha["opcoes"]):
+            falar("Digite um número de 1 a %d e aperte Enter. Shift+Esc cancela a pergunta." % len(escolha["opcoes"]))
+            return
+        passos = n - 1 - escolha["marcada"]
+        setas = [SETA_BAIXO] * passos if passos > 0 else [SETA_CIMA] * (-passos)
+        if setas and not mandar_teclas(self.pid, teclas=setas):
+            falar("Não consegui falar com o Claude.")
+            return
+        time.sleep(0.3)
+        mandar_teclas(self.pid, teclas=[ENTER])
+        self.escolha_respondida = escolha["assinatura"]
+        self.escolha = None
+        self.campo.SetValue("")
+        self.SetStatusText("Claude escrevendo...")
+        if self.vendo_vivo:
+            self.caixa.SetValue("")
+        falar("Escolhido: %d, %s." % (n, escolha["opcoes"][n - 1]))
 
     def _por_texto_vivo(self, texto):
         texto = para_caixa(texto)
@@ -460,6 +512,14 @@ class Leitor(wx.Frame):
         wx.CallLater(400, self.mostrar_tela, aviso is None)
 
     def esc(self):
+        if self.escolha:
+            if mandar_teclas(self.pid, teclas=[ESC]):
+                self.escolha_respondida = self.escolha["assinatura"]
+                self.escolha = None
+                if self.vendo_vivo:
+                    self.caixa.SetValue("")
+                falar("Pergunta cancelada.")
+            return
         if self.chamada:
             self.alternar_chamada()
             return
@@ -475,6 +535,9 @@ class Leitor(wx.Frame):
 
     def _enter_no_campo(self, e):
         texto = self.campo.GetValue().strip()
+        if self.escolha:
+            self._responder_escolha(texto)
+            return
         if not texto:
             self.tecla_menu(ENTER, "Enter enviado.")
             return

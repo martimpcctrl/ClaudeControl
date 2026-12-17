@@ -177,10 +177,17 @@ def ler_tela(pid):
             kernel32.CloseHandle(h)
 
 
+_TECLAS_ESTENDIDAS = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E}   # setas, Home, End...
+ENHANCED_KEY = 0x0100
+
+
 def _evento(vk, ch, desce, ctrl=0):
     r = _INPUT_RECORD()
     r.EventType = 1  # KEY_EVENT
-    r.Event.Key = _KEY_EVENT(desce, 1, vk, 0, ch, ctrl)
+    scan = user32.MapVirtualKeyW(vk, 0) if vk else 0   # alguns programas leem a tecla pelo código de varredura
+    if vk in _TECLAS_ESTENDIDAS:
+        ctrl |= ENHANCED_KEY
+    r.Event.Key = _KEY_EVENT(desce, 1, vk, scan, ch, ctrl)
     return r
 
 
@@ -249,3 +256,47 @@ def bloco_sendo_escrito(linhas):
     while bloco and not bloco[-1].strip():
         bloco.pop()
     return "\n".join(bloco)
+
+
+_BORDA = re.compile(r"[│╭╮╰╯┃]")
+_OPCAO = re.compile(r"^(❯\s*)?(\d+)\.\s+(.*\S)\s*$")
+
+
+def achar_escolha(linhas):
+    """Se o Claude está mostrando uma pergunta com opções numeradas (pergunta dele ou pedido de permissão),
+    devolve {"pergunta", "opcoes", "marcada", "assinatura"}; senão None. `marcada` é o índice do ❯."""
+    if not linhas:
+        return None
+    limpas = [_BORDA.sub("", l).strip() for l in linhas]
+    achadas = []   # (linha, número, texto, marcada)
+    for i, l in enumerate(limpas):
+        m = _OPCAO.match(l)
+        if m:
+            achadas.append((i, int(m.group(2)), m.group(3).strip(), bool(m.group(1))))
+    inicio = max((k for k, a in enumerate(achadas) if a[1] == 1), default=None)
+    if inicio is None:
+        return None
+    grupo = [achadas[inicio]]
+    for a in achadas[inicio + 1:]:
+        if a[1] == grupo[-1][1] + 1 and a[0] - grupo[-1][0] <= 4:
+            grupo.append(a)
+        else:
+            break
+    if len(grupo) < 2 or not any(a[3] for a in grupo):
+        return None
+    pergunta = []
+    for l in reversed(limpas[max(0, grupo[0][0] - 6):grupo[0][0]]):
+        if not l:
+            if pergunta:
+                break
+            continue
+        if set(l) <= set("─━-═ "):
+            break
+        pergunta.insert(0, l.lstrip("●⏺ "))
+        if len(pergunta) == 3:
+            break
+    opcoes = [a[2] for a in grupo]
+    marcada = next(k for k, a in enumerate(grupo) if a[3])
+    texto_pergunta = " ".join(pergunta)
+    return {"pergunta": texto_pergunta, "opcoes": opcoes, "marcada": marcada,
+            "assinatura": texto_pergunta + "|" + "|".join(opcoes)}
