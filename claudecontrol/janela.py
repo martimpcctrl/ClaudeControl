@@ -61,6 +61,8 @@ class ClaudeControl(wx.Frame):
         self.CreateStatusBar()
         self.campo.Bind(wx.EVT_KEY_DOWN, self._tecla_no_campo)
         self.caixa.Bind(wx.EVT_KEY_DOWN, self._tecla_na_caixa)
+        self.caixa.Bind(wx.EVT_CHAR, self._letra_na_caixa)
+        self.Bind(wx.EVT_ACTIVATE, self._ao_ativar)
         self.campo.Bind(wx.EVT_TEXT, self._texto_mudou)
 
         self.timer = wx.Timer(self)          # acompanha a resposta (só depois de um envio)
@@ -666,6 +668,30 @@ class ClaudeControl(wx.Frame):
         if e.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
             return
         e.Skip()
+
+    def _letra_na_caixa(self, e):
+        # Digitar na caixa de resposta (só leitura) fazia o som de erro: a letra vai para o campo de pedido.
+        codigo = e.GetUnicodeKey()
+        if codigo >= 32 and not (e.ControlDown() or e.AltDown()):
+            self.campo.SetFocus()
+            self.campo.SetInsertionPointEnd()
+            self.campo.WriteText(chr(codigo))
+            return
+        e.Skip()
+
+    def _ao_ativar(self, e):
+        # Ao voltar para o Claude Control (Alt+Tab, ou depois de uma janelinha), o foco às vezes ficava na janela,
+        # sem nenhum campo: aí toda tecla fazia o som de erro. Agora ele volta para o campo de pedido.
+        e.Skip()
+        if e.GetActive():
+            wx.CallAfter(self._garantir_foco)
+
+    def _garantir_foco(self):
+        if not self:
+            return
+        foco = wx.Window.FindFocus()
+        if foco not in (self.campo, self.caixa):
+            self.campo.SetFocus()
 
     def _tecla_no_campo(self, e):
         tecla = e.GetKeyCode()
