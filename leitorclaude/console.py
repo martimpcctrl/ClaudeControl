@@ -275,7 +275,7 @@ def achar_escolha(linhas):
             achadas.append((i, int(m.group(2)), m.group(3).strip(), bool(m.group(1))))
     inicio = max((k for k, a in enumerate(achadas) if a[1] == 1), default=None)
     if inicio is None:
-        return None
+        return _escolha_sem_numeros(linhas, limpas)
     grupo = [achadas[inicio]]
     for a in achadas[inicio + 1:]:
         if a[1] == grupo[-1][1] + 1 and a[0] - grupo[-1][0] <= 4:
@@ -283,20 +283,48 @@ def achar_escolha(linhas):
         else:
             break
     if len(grupo) < 2 or not any(a[3] for a in grupo):
+        return _escolha_sem_numeros(linhas, limpas)
+    return _montar_escolha(limpas, grupo[0][0], [a[2] for a in grupo], next(k for k, a in enumerate(grupo) if a[3]))
+
+
+def _escolha_sem_numeros(linhas, limpas):
+    """Menus do Claude com opções sem número (como "Você confia nesta pasta?"): a marcada tem ❯ e as outras
+    ficam alinhadas com ela; embaixo vem a dica "enter to confirm" ou parecida."""
+    marc = max((i for i, l in enumerate(linhas) if "❯" in l), default=None)
+    if marc is None:
         return None
+    col = linhas[marc].index("❯")
+    if linhas[marc][:col].strip(" │┃"):
+        return None
+
+    def opcao(l):
+        return len(l) > col + 2 and not l[:col].strip(" │┃") and l[col:col + 2] in ("  ", "❯ ") and l[col + 2:].strip()
+
+    ini = marc
+    while ini > 0 and opcao(linhas[ini - 1]):
+        ini -= 1
+    fim = marc
+    while fim + 1 < len(linhas) and opcao(linhas[fim + 1]):
+        fim += 1
+    if fim == ini:
+        return None
+    rodape = " ".join(linhas[fim + 1:fim + 4]).lower()
+    if not any(d in rodape for d in ("enter to", "esc to", "to select", "to confirm")):
+        return None
+    opcoes = [_BORDA.sub("", l[col + 2:]).strip() for l in linhas[ini:fim + 1]]
+    return _montar_escolha(limpas, ini, opcoes, marc - ini)
+
+
+def _montar_escolha(limpas, linha_primeira, opcoes, marcada):
     pergunta = []
-    for l in reversed(limpas[max(0, grupo[0][0] - 6):grupo[0][0]]):
+    for l in reversed(limpas[max(0, linha_primeira - 10):linha_primeira]):
         if not l:
-            if pergunta:
-                break
             continue
         if set(l) <= set("─━-═ "):
             break
         pergunta.insert(0, l.lstrip("●⏺ "))
-        if len(pergunta) == 3:
+        if len(pergunta) == 4:
             break
-    opcoes = [a[2] for a in grupo]
-    marcada = next(k for k, a in enumerate(grupo) if a[3])
     texto_pergunta = " ".join(pergunta)
     return {"pergunta": texto_pergunta, "opcoes": opcoes, "marcada": marcada,
             "assinatura": texto_pergunta + "|" + "|".join(opcoes)}
