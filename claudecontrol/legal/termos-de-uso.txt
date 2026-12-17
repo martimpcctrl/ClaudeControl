@@ -17,13 +17,16 @@ O Claude Control digita no Claude Code em seu nome: pedidos, comandos e escolhas
 5. Regras da Anthropic
 Para usar o Claude Code você precisa seguir os termos e as regras de uso da Anthropic. Isso vale também para a opção de usar duas contas: use só contas suas e dentro do que os termos da Anthropic permitem.
 
-6. Atualizações
+6. Código livre
+O código do Claude Control é livre, com a licença MIT: você pode usar, copiar, mudar e distribuir, mantendo o aviso de autoria. O texto da licença está no arquivo LICENSE do projeto.
+
+7. Atualizações
 O programa pode procurar e instalar versões novas publicadas na página oficial do projeto no GitHub (github.com/martimpcctrl/ClaudeControl). Você pode desligar a procura nas configurações.
 
-7. Limitação de responsabilidade
+8. Limitação de responsabilidade
 Na medida permitida pela lei, o autor não responde por perdas, danos, custos de uso do Claude ou problemas causados pelo uso do programa.
 
-8. Mudanças
+9. Mudanças
 Estes termos podem mudar em versões novas. A versão que vale é a que vem junto com o programa que você está usando.
 
 Ao instalar ou usar o Claude Control, você concorda com estes termos e com a política de privacidade.

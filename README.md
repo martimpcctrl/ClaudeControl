@@ -57,3 +57,7 @@ O GitHub roda os testes a cada envio. Se algum falhar, ele não compila nem publ
 ## Publicar uma versão nova
 
 Mude o número em `claudecontrol/versao.py` e envie para a `main`. O GitHub compila e publica sozinho.
+
+## Licença
+
+Código livre, com a licença [MIT](LICENSE): pode usar, copiar, mudar e distribuir, mantendo o aviso de autoria.
