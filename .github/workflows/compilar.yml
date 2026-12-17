@@ -1,4 +1,4 @@
-# Compila o LeitorClaude.exe a cada envio para a main.
+# A cada envio para a main: roda os testes e, se passarem, compila o LeitorClaude.exe.
 # Se o número em leitorclaude/versao.py mudou, publica uma versão nova (release) com o exe,
 # que o atualizador dos usuários baixa.
 name: Compilar
@@ -24,7 +24,10 @@ jobs:
       - name: Instalar dependências
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
+          pip install -r requirements.txt -r requirements-dev.txt pyinstaller
+
+      - name: Rodar os testes (se algum falhar, não compila nem publica)
+        run: python -m pytest -v
 
       - name: Compilar o exe
         run: pyinstaller --noconfirm --onefile --windowed --name LeitorClaude --collect-all accessible_output2 leitor_claude.pyw

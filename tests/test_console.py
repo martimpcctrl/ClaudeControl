@@ -1,0 +1,59 @@
+from leitorclaude.console import achar_escolha, bloco_sendo_escrito, limpar_titulo
+
+
+def test_permissao_numerada():
+    tela = ["│ Do you want to proceed?     │",
+            "│ ❯ 1. Yes                    │",
+            "│   2. Yes, and don't ask again │",
+            "│   3. No                     │"]
+    e = achar_escolha(tela)
+    assert e["opcoes"] == ["Yes", "Yes, and don't ask again", "No"]
+    assert e["marcada"] == 0
+    assert "proceed" in e["pergunta"]
+
+
+def test_pergunta_com_descricoes():
+    tela = ["  Qual fruta você prefere?",
+            "  ❯ 1. Maçã",
+            "       Fruta crocante",
+            "    2. Banana",
+            "       Fruta macia",
+            "    3. Uva",
+            "",
+            "  ↑/↓ to navigate · enter to select · esc to cancel"]
+    e = achar_escolha(tela)
+    assert e["pergunta"] == "Qual fruta você prefere?"
+    assert e["opcoes"] == ["Maçã", "Banana", "Uva"]
+
+
+def test_menu_sem_numeros():
+    tela = [" Quick safety check: Is this a project you trust?",
+            "",
+            " ❯ No, exit",
+            "   Yes, I trust this folder",
+            "",
+            " enter to confirm · esc to cancel"]
+    e = achar_escolha(tela)
+    assert e["opcoes"] == ["No, exit", "Yes, I trust this folder"]
+    assert e["marcada"] == 0
+
+
+def test_campo_de_digitar_nao_e_pergunta():
+    tela = ["────────", "❯\xa0Try \"fix typecheck errors\"", "────────", "  ⏵⏵ auto mode on"]
+    assert achar_escolha(tela) is None
+    assert achar_escolha(["● Fiz 1. isso", "  2. aquilo"]) is None
+    assert achar_escolha([]) is None
+
+
+def test_bloco_sendo_escrito():
+    tela = ["> pedido", "", "● Primeira linha", "  segunda linha", "", "  outro parágrafo", "", "✽ Pondering… (3s)"]
+    assert bloco_sendo_escrito(tela) == "Primeira linha\nsegunda linha\n\noutro parágrafo"
+    tela2 = ["● Lendo arquivo", "  ⎿  conteúdo", "", "● Pronto, fiz.", "  Ran 2 shell commands"]
+    assert bloco_sendo_escrito(tela2) == "Pronto, fiz."
+    assert bloco_sendo_escrito(["● Bash(ls)", "  ⎿  a.txt"]) == ""
+
+
+def test_limpar_titulo():
+    assert limpar_titulo("✳ Minha conversa") == "Minha conversa"
+    assert limpar_titulo("◑ Outra") == "Outra"
+    assert limpar_titulo(None) == ""

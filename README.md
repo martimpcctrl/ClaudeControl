@@ -33,6 +33,15 @@ pythonw leitor_claude.pyw
 - `atualizador.py` e `versao.py`: atualização pelo GitHub.
 - `fala.py` e `teclado.py`: fala pelo NVDA e digitação por voz do Windows.
 
+## Testes
+
+```
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+O GitHub roda os testes a cada envio. Se algum falhar, ele não compila nem publica.
+
 ## Publicar uma versão nova
 
 Mude o número em `leitorclaude/versao.py` e envie para a `main`. O GitHub compila e publica sozinho.
