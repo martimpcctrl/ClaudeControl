@@ -34,7 +34,7 @@ jobs:
         run: echo "valor=$(python -c "import re; print(re.search(r'VERSAO = \"(.+?)\"', open('claudecontrol/versao.py', encoding='utf-8').read()).group(1))")" >> "$GITHUB_OUTPUT"
 
       - name: Compilar o exe
-        run: pyinstaller --noconfirm --onefile --windowed --name ClaudeControl --collect-all accessible_output2 claude_control.pyw
+        run: pyinstaller --noconfirm --onefile --windowed --name ClaudeControl --collect-all accessible_output2 --add-data "claudecontrol/legal;claudecontrol/legal" claude_control.pyw
 
       - name: Montar o instalador
         shell: pwsh

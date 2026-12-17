@@ -31,6 +31,7 @@ CONFIG_PADRAO = {
     "esconder_claude": True,           # Geral
     "mostrar_ao_fechar": True,
     "procurar_atualizacao": True,
+    "aviso_visto": False,              # o aviso de "não é oficial" já apareceu uma vez
     "tirar_markdown": True,            # Leitura
     "falar_inicio_resposta": False,
     "mostrar_andamento": True,

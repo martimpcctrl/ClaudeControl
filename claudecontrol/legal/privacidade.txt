@@ -1,0 +1,28 @@
+﻿Política de privacidade do Claude Control
+
+Última atualização: 17 de dezembro de 2026.
+
+Resumo: o Claude Control não coleta, não guarda fora do seu computador e não envia os seus dados para ninguém.
+
+1. O que o programa lê no seu computador
+- As conversas que o próprio Claude Code guarda no seu computador (pasta .claude), só para mostrar as respostas na tela.
+- A tela do Claude Code aberto, para mostrar a resposta enquanto é escrita e achar perguntas e opções.
+Nada disso sai do seu computador por causa do Claude Control.
+
+2. O que o programa guarda
+Só as configurações dele (por exemplo, se a janela do Claude fica escondida), num arquivo config.json. No modo instalado, ficam em %APPDATA%\ClaudeControl. No modo portátil, ficam na pasta "dados", junto do programa.
+
+3. Conexões com a internet
+O Claude Control só se conecta à internet para procurar e baixar atualizações no GitHub (api.github.com e github.com). Nessa consulta, o GitHub recebe o que qualquer acesso a um site recebe, como o seu endereço de IP e o nome do programa. Nenhum dado seu é enviado. Você pode desligar a procura de atualizações nas configurações, seção Geral.
+
+4. Serviços de outras empresas
+- O que você conversa com o Claude vai para a Anthropic pelo próprio Claude Code, e segue a política de privacidade da Anthropic.
+- A digitação por voz (Ctrl+D) usa a digitação por voz do Windows, que segue a política da Microsoft.
+- A chamada de voz (Ctrl+Shift+D) usa o modo de voz do próprio Claude Code, que segue a política da Anthropic.
+O Claude Control não tem acesso nem controle sobre o que essas empresas fazem com esses dados.
+
+5. Crianças
+O programa não é feito para crianças e não coleta dados de ninguém, de nenhuma idade.
+
+6. Contato
+Dúvidas sobre esta política: abra uma "issue" na página do projeto no GitHub (github.com/martimpcctrl/ClaudeControl).

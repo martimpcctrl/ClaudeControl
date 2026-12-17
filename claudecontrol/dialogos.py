@@ -29,6 +29,23 @@ class DialogoAjuda(wx.Dialog):
         self.SetEscapeId(wx.ID_CANCEL)
 
 
+class DialogoTexto(wx.Dialog):
+    """Mostra um texto longo numa caixa só de leitura (termos, privacidade, aviso)."""
+
+    def __init__(self, pai, titulo, texto, botao="Fechar"):
+        super().__init__(pai, title=titulo, size=(700, 560))
+        p = wx.Panel(self)
+        sz = wx.BoxSizer(wx.VERTICAL)
+        caixa = wx.TextCtrl(p, value=texto.replace("\r\n", "\n").replace("\n", "\r\n"),
+                            style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        caixa.SetName(titulo)
+        sz.Add(caixa, 1, wx.EXPAND | wx.ALL, 8)
+        sz.Add(wx.Button(p, wx.ID_OK, botao), 0, wx.ALIGN_RIGHT | wx.ALL, 8)
+        p.SetSizer(sz)
+        self.SetEscapeId(wx.ID_OK)
+        caixa.SetFocus()
+
+
 class DialogoConfig(wx.Dialog):
     CAIXAS = {
         "Geral": [

@@ -1,0 +1,29 @@
+﻿Termos de uso do Claude Control
+
+Última atualização: 17 de dezembro de 2026.
+
+1. O que é
+O Claude Control é um programa gratuito, feito por um usuário (martimpcctrl), para usar o Claude Code de forma acessível com leitores de tela como o NVDA. Ele lê as respostas do Claude Code que já está aberto no seu computador e manda para ele o que você escreve, dita ou escolhe.
+
+2. Não é oficial
+O Claude Control NÃO é um produto oficial da Anthropic e não tem ligação com ela. Ele não é aprovado, mantido nem apoiado pela Anthropic. "Claude" e "Claude Code" são marcas da Anthropic, citadas aqui só para dizer com qual programa o Claude Control funciona. Para suporte do Claude ou do Claude Code, procure a Anthropic. Para problemas do Claude Control, use a página do projeto no GitHub.
+
+3. Uso por sua conta
+O programa é entregue como está, sem garantia de nenhum tipo. Ele pode ter erros, pode parar de funcionar quando o Claude Code mudar e pode digitar no lugar errado em situações que não foram previstas.
+
+4. Você é responsável pelo que manda
+O Claude Control digita no Claude Code em seu nome: pedidos, comandos e escolhas em perguntas e pedidos de permissão. Tudo o que o Claude Code fizer depois disso (mudar arquivos, rodar comandos, enviar código para a internet) é como se você mesmo tivesse pedido. Confira as escolhas antes de confirmar.
+
+5. Regras da Anthropic
+Para usar o Claude Code você precisa seguir os termos e as regras de uso da Anthropic. Isso vale também para a opção de usar duas contas: use só contas suas e dentro do que os termos da Anthropic permitem.
+
+6. Atualizações
+O programa pode procurar e instalar versões novas publicadas na página oficial do projeto no GitHub (github.com/martimpcctrl/ClaudeControl). Você pode desligar a procura nas configurações.
+
+7. Limitação de responsabilidade
+Na medida permitida pela lei, o autor não responde por perdas, danos, custos de uso do Claude ou problemas causados pelo uso do programa.
+
+8. Mudanças
+Estes termos podem mudar em versões novas. A versão que vale é a que vem junto com o programa que você está usando.
+
+Ao instalar ou usar o Claude Control, você concorda com estes termos e com a política de privacidade.

@@ -10,6 +10,11 @@ App para Windows, acessível para leitores de tela (NVDA), que usa o **Claude Co
 
 Ele não abre outro Claude por trás: usa o que você deixou aberto.
 
+> **Não é oficial.** O Claude Control não é feito, aprovado nem mantido pela Anthropic. "Claude" e "Claude Code"
+> são marcas da Anthropic, citadas só para dizer com qual programa ele funciona.
+> Leia os [termos de uso](claudecontrol/legal/termos-de-uso.txt) e a [política de privacidade](claudecontrol/legal/privacidade.txt).
+> Resumo da privacidade: o programa não coleta nem envia os seus dados; só se conecta ao GitHub para procurar atualizações.
+
 ## Como usar
 
 Baixe o **ClaudeControl-Instalador.exe** na página de versões (Releases). Ele pergunta como você quer usar:

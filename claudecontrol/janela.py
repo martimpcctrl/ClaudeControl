@@ -15,7 +15,8 @@ from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolh
                       ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, titulo_do_console, user32)
 from .conversas import (arquivos_recentes, ler_conversa, limpar_markdown, mapa_de_titulos, normalizar,
                         para_caixa)
-from .dialogos import DialogoAjuda, DialogoConfig
+from . import legal
+from .dialogos import DialogoAjuda, DialogoConfig, DialogoTexto
 from .fala import falar
 from .teclado import tecla_win_h
 from .versao import VERSAO
@@ -69,6 +70,8 @@ class ClaudeControl(wx.Frame):
         self.campo.SetFocus()
         wx.CallAfter(self._devolver_janela_antiga)
         wx.CallAfter(self.conectar, True)
+        if not self.cfg.get("aviso_visto"):
+            wx.CallAfter(self._aviso_primeira_vez)
         if self.cfg["procurar_atualizacao"] and atualizador.compilado():
             wx.CallLater(3000, self.procurar_atualizacao, False)
 
@@ -128,7 +131,13 @@ class ClaudeControl(wx.Frame):
         ma = wx.Menu()
         self._item(ma, "&Ajuda\tF1", lambda e: self.ajuda())
         self._item(ma, "&Procurar atualização", lambda e: self.procurar_atualizacao(True))
-        self._item(ma, "&Sobre", lambda e: falar("Claude Control, versão " + VERSAO + "."))
+        ma.AppendSeparator()
+        self._item(ma, "&Termos de uso", lambda e: self._mostrar_texto("Termos de uso", legal.ler("termos-de-uso")))
+        self._item(ma, "Política de pri&vacidade",
+                   lambda e: self._mostrar_texto("Política de privacidade", legal.ler("privacidade")))
+        self._item(ma, "&Sobre", lambda e: self._mostrar_texto(
+            "Sobre o Claude Control", "Claude Control, versão " + VERSAO + ".\n\n" + legal.AVISO_NAO_OFICIAL +
+            "\n\nPágina do projeto: https://github.com/martimpcctrl/ClaudeControl"))
         barra.Append(ma, "A&juda")
         self.SetMenuBar(barra)
 
@@ -696,6 +705,18 @@ class ClaudeControl(wx.Frame):
                 wx.CallAfter(falar, "A atualização falhou: %s. Nada foi trocado." % erro2)
 
         threading.Thread(target=baixar, daemon=True).start()
+
+    def _mostrar_texto(self, titulo, texto, botao="Fechar"):
+        dlg = DialogoTexto(self, titulo, texto, botao)
+        dlg.ShowModal()
+        dlg.Destroy()
+
+    def _aviso_primeira_vez(self):
+        self._mostrar_texto("Aviso: o Claude Control não é oficial",
+                            legal.AVISO_NAO_OFICIAL + "\n\nOs termos de uso e a política de privacidade ficam no menu "
+                            "Ajuda. Usando o programa, você concorda com eles.", "Entendi")
+        self.cfg["aviso_visto"] = True
+        salvar_config(self.cfg)
 
     def ajuda(self):
         dlg = DialogoAjuda(self)

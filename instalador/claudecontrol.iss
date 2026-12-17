@@ -22,6 +22,9 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\ClaudeControl.exe
+; Página de aceitar os termos (inclui o aviso de que não é oficial) e, no fim, a política de privacidade.
+LicenseFile=..\claudecontrol\legal\termos-de-uso.txt
+InfoAfterFile=..\claudecontrol\legal\privacidade.txt
 Uninstallable=not EhPortatil
 CreateUninstallRegKey=not EhPortatil
 
