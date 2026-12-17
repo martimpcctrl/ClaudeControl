@@ -40,6 +40,7 @@ class ClaudeControl(wx.Frame):
         self.texto_vivo = ""
         self.esperando_desde = 0
         self.qtd_ao_enviar = 0
+        self.mtime_visto = None          # última mudança da conversa que o Claude Control já olhou
         self.ditando = False
         self.chamada = False
         self.mudo = False
@@ -538,7 +539,7 @@ class ClaudeControl(wx.Frame):
 
     def _ao_timer(self, e):
         # Só roda depois de um envio (ou se o Claude já estava trabalhando) e para quando a resposta fica pronta.
-        if time.time() - self.esperando_desde > 1800:
+        if time.time() - self.esperando_desde > 3 * 3600:
             self.timer.Stop()
             return
         self._rever_arquivo()
@@ -575,6 +576,31 @@ class ClaudeControl(wx.Frame):
             if normalizar(tela)[:40] not in ja_tem:
                 partes.append(tela)
         self._por_texto_vivo("\n\n".join(partes))
+
+    def _vigiar_conversa(self):
+        """Sem nenhum envio pelo Claude Control, o Claude também pode trabalhar: depois de uma tarefa em segundo
+        plano, na chamada de voz ou com um pedido digitado direto nele. Antes a caixa ficava na resposta antiga;
+        agora, se a conversa mudou, o Claude Control começa a acompanhar ou mostra a resposta nova."""
+        self._rever_arquivo()
+        if not self.arquivo:
+            return False
+        try:
+            mtime = os.path.getmtime(self.arquivo)
+        except OSError:
+            return False
+        if mtime == self.mtime_visto:
+            return False
+        self.mtime_visto = mtime
+        brutas, terminou, _ = ler_conversa(self.arquivo)
+        if not terminou:
+            self._comecar_a_acompanhar(len(brutas))
+            if not self.chamada:
+                falar("O Claude está escrevendo.", interromper=False)
+            return True
+        if len(brutas) > len(self.respostas):
+            self.atualizar(silencioso=self.chamada)
+            return True
+        return False
 
     # ----- perguntas do Claude (escolha pelo número) -----
 
@@ -694,6 +720,8 @@ class ClaudeControl(wx.Frame):
     def _ao_timer_pergunta(self, e):
         # Enquanto acompanha uma resposta, o outro timer já cuida das perguntas.
         if self.timer.IsRunning() or not self.pid or self.ditando:
+            return
+        if self._vigiar_conversa():
             return
         linhas = ler_tela(self.pid)
         if linhas is None:

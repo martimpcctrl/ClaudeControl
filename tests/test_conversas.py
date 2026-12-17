@@ -114,3 +114,17 @@ def test_descrever_quando():
     assert descrever_quando(agora - 3600, agora) == "hoje 14:00"
     assert descrever_quando(agora - 86400, agora) == "ontem 15:00"
     assert descrever_quando(agora - 5 * 86400, agora) == "12/12 15:00"
+
+
+def test_interrompido_com_esc_conta_como_parado(tmp_path):
+    arq = tmp_path / "c.jsonl"
+    _escrever(arq, [
+        _usuario("oi"),
+        _claude([_texto("Olá.")]),
+        _usuario("faça uma coisa longa"),
+        _claude([{"type": "tool_use", "id": "1", "name": "Bash", "input": {}}], fim="tool_use"),
+        {"type": "user", "message": {"content": [{"type": "text", "text": "[Request interrupted by user for tool use]"}]}},
+    ])
+    respostas, terminou, _ = ler_conversa(arq)
+    assert terminou
+    assert respostas == ["Olá."]

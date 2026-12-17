@@ -207,6 +207,8 @@ def ler_conversa(arq):
                                 respostas.append("\n\n".join(atual))
                             respostas.append(s)
                             atual, andamento = [], []
+                    elif texto.lstrip().startswith("[Request interrupted"):
+                        terminou = True   # você interrompeu (Esc): o Claude parou, mesmo sem a resposta final
                     elif _eh_pedido_real(d):
                         if atual:
                             respostas.append("\n\n".join(atual))
