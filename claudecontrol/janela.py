@@ -5,6 +5,7 @@ import subprocess
 import threading
 import time
 import winsound
+from ctypes import wintypes as wt
 
 import wx
 
@@ -395,7 +396,14 @@ class ClaudeControl(wx.Frame):
     def _mostrar_janela(self, mostrar):
         if not self.janela_claude or not user32.IsWindow(self.janela_claude):
             return False
-        user32.ShowWindow(self.janela_claude, 5 if mostrar else 0)  # SW_SHOW / SW_HIDE
+        if mostrar:
+            # SW_SHOWNA: mostra sem ativar. Com SW_SHOW a janela do Claude roubava o foco por um instante e o NVDA
+            # anunciava a troca de janela por cima do aviso. Depois ela vai para trás do Claude Control.
+            user32.ShowWindow(self.janela_claude, 8)
+            user32.SetWindowPos(wt.HWND(self.janela_claude), wt.HWND(self.GetHandle()), 0, 0, 0, 0,
+                                0x0001 | 0x0002 | 0x0010)  # SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+        else:
+            user32.ShowWindow(self.janela_claude, 0)  # SW_HIDE
         self.escondida = not mostrar
         self.cfg["janela_escondida"] = 0 if mostrar else int(self.janela_claude)
         salvar_config(self.cfg)
@@ -413,11 +421,12 @@ class ClaudeControl(wx.Frame):
         if not self._mostrar_janela(self.escondida):
             falar("Não achei a janela do Claude.")
             return
-        if self.escondida:
-            falar("Janela do Claude escondida.")
-        else:
-            falar("Janela do Claude visível. Ela fica atrás do Claude Control.")
+        if not self.escondida:
             self.Raise()
+        # Fala um pouco depois: o que o NVDA anuncia ao mostrar ou esconder a janela não corta mais o aviso.
+        aviso = ("Janela do Claude escondida." if self.escondida
+                 else "Janela do Claude visível. Ela fica atrás do Claude Control.")
+        wx.CallLater(350, falar, aviso)
 
     def _ao_fechar(self, e):
         for t in (self.timer, self.timer_voz, self.timer_pergunta):
