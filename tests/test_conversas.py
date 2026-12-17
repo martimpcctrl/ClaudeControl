@@ -87,3 +87,30 @@ def test_conversa_pelo_numero_do_processo(tmp_path, monkeypatch):
     arq.write_text("", encoding="utf-8")
     assert conversas.conversa_do_processo({}, 123) == (str(arq), 1)
     assert conversas.conversa_do_processo({}, 999) is None
+
+
+def test_lista_de_conversas_antigas(tmp_path, monkeypatch):
+    from claudecontrol import conversas
+    pasta = tmp_path / ".claude" / "projects" / "C--proj"
+    pasta.mkdir(parents=True)
+    _escrever(str(pasta / "aaa.jsonl"), [
+        {"type": "user", "cwd": "C:\\proj", "message": {"content": "arruma o botão de salvar"}},
+        {"type": "ai-title", "aiTitle": "Botão de salvar"}])
+    _escrever(str(pasta / "bbb.jsonl"), [
+        {"type": "user", "cwd": "C:\\proj", "message": {"content": "outro pedido sem título"}}])
+    _escrever(str(pasta / "vazia.jsonl"), [{"type": "mode", "mode": "normal"}])
+    monkeypatch.setattr(conversas, "pastas_das_contas", lambda cfg: [(2, str(tmp_path / ".claude"))])
+    lista = {c["sessao"]: c for c in conversas.listar_conversas({})}
+    assert set(lista) == {"aaa", "bbb"}   # a vazia fica de fora
+    assert lista["aaa"]["titulo"] == "Botão de salvar"
+    assert lista["bbb"]["titulo"] == "outro pedido sem título"
+    assert lista["aaa"]["pasta"] == "C:\\proj" and lista["aaa"]["conta"] == 2
+
+
+def test_descrever_quando():
+    from claudecontrol.conversas import descrever_quando
+    import time
+    agora = time.mktime((2026, 12, 17, 15, 0, 0, 0, 0, -1))
+    assert descrever_quando(agora - 3600, agora) == "hoje 14:00"
+    assert descrever_quando(agora - 86400, agora) == "ontem 15:00"
+    assert descrever_quando(agora - 5 * 86400, agora) == "12/12 15:00"

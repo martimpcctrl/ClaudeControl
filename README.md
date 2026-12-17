@@ -6,6 +6,7 @@ App para Windows, acessível para leitores de tela (NVDA), que usa o **Claude Co
 - manda pedidos e comandos para o Claude com a janela dele escondida;
 - liga a chamada de voz do Claude (`/voice call`);
 - abre o Claude com duas contas diferentes;
+- começa conversa nova (Ctrl+N), em outra pasta (Ctrl+O) ou continua uma antiga (Ctrl+Shift+O);
 - avisa e instala sozinho as versões novas.
 
 Se já tiver um Claude aberto num terminal, ele usa esse. Se não tiver, ele oferece abrir um,

@@ -13,7 +13,7 @@ from .comandos import COMANDOS
 from .config import PASTA_CONFIG, carregar_config, salvar_config
 from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolha, trocar_marca, bloco_sendo_escrito, info_do_console,
                       ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, titulo_do_console, user32)
-from .conversas import (arquivos_recentes, conversa_do_processo, ler_conversa, limpar_markdown, mapa_de_titulos, normalizar,
+from .conversas import (arquivos_recentes, conversa_do_processo, descrever_quando, ler_conversa, listar_conversas, limpar_markdown, mapa_de_titulos, normalizar,
                         para_caixa)
 from . import legal
 from .dialogos import DialogoAjuda, DialogoConfig, DialogoTexto
@@ -132,6 +132,7 @@ class ClaudeControl(wx.Frame):
         mj = wx.Menu()
         self._item(mj, "&Nova conversa\tCtrl+N", lambda e: self.nova_conversa())
         self._item(mj, "Nova conversa em outra &pasta...\tCtrl+O", lambda e: self.abrir_em_outra_pasta())
+        self._item(mj, "Continuar uma conversa &antiga...\tCtrl+Shift+O", lambda e: self.conversa_antiga())
         self._item(mj, "&Mostrar ou esconder a janela do Claude\tCtrl+J", lambda e: self.alternar_janela())
         self._item(mj, "&Procurar o Claude de novo", lambda e: self.conectar(True))
         self._item(mj, "&Escolher outro Claude aberto...", lambda e: self.escolher_claude())
@@ -255,7 +256,8 @@ class ClaudeControl(wx.Frame):
         opcoes = [("Conta 1, na pasta %s" % pasta, 1, False),
                   ("Conta 2, na pasta %s" % pasta, 2, False),
                   ("Conta 1, escolher outra pasta...", 1, True),
-                  ("Conta 2, escolher outra pasta...", 2, True)]
+                  ("Conta 2, escolher outra pasta...", 2, True),
+                  ("Continuar uma conversa antiga...", 0, False)]
         dlg = wx.SingleChoiceDialog(self, "Nenhum Claude aberto. Quer abrir um agora?", "Abrir o Claude",
                                     [o[0] for o in opcoes])
         escolheu = dlg.ShowModal() == wx.ID_OK
@@ -263,6 +265,8 @@ class ClaudeControl(wx.Frame):
         dlg.Destroy()
         if not escolheu:
             falar("Nenhum Claude aberto. Use o menu Conversa para abrir um, com a conta 1 ou a 2.")
+        elif conta == 0:
+            self.conversa_antiga()
         elif outra:
             self.abrir_em_outra_pasta(conta)
         else:
@@ -287,7 +291,33 @@ class ClaudeControl(wx.Frame):
                 return
         self.abrir_claude(conta, pasta)
 
-    def abrir_claude(self, conta, pasta=None):
+    def conversa_antiga(self):
+        """Lista as conversas dos últimos 30 dias e abre um Claude novo continuando a escolhida (claude --resume)."""
+        wx.BeginBusyCursor()
+        try:
+            conversas = listar_conversas(self.cfg)
+        finally:
+            wx.EndBusyCursor()
+        if not conversas:
+            falar("Não achei nenhuma conversa dos últimos 30 dias.")
+            return
+        nomes = ["%s. %s, pasta %s (conta %d)" % (c["titulo"], descrever_quando(c["quando"]),
+                                                   os.path.basename(c["pasta"]) or c["pasta"] or "?", c["conta"])
+                 for c in conversas]
+        dlg = wx.SingleChoiceDialog(self, "Qual conversa você quer continuar? A mais nova vem primeiro.",
+                                    "Continuar uma conversa antiga", nomes)
+        escolhida = conversas[dlg.GetSelection()] if dlg.ShowModal() == wx.ID_OK else None
+        dlg.Destroy()
+        if not escolhida:
+            falar("Cancelado.")
+            return
+        pasta = escolhida["pasta"]
+        if not os.path.isdir(pasta):
+            falar("A pasta dessa conversa não existe mais: %s." % (pasta or "desconhecida"))
+            return
+        self.abrir_claude(escolhida["conta"], pasta, retomar=escolhida["sessao"])
+
+    def abrir_claude(self, conta, pasta=None, retomar=None):
         pasta = pasta or self.cfg["pasta_trabalho"]
         if not os.path.isdir(pasta):
             falar("A pasta onde o Claude abre não existe. Arrume nas configurações, seção Contas.")
@@ -298,7 +328,7 @@ class ClaudeControl(wx.Frame):
         if conta == 2:
             os.makedirs(self.cfg["conta2_pasta"], exist_ok=True)
             linhas.append('set "CLAUDE_CONFIG_DIR=%s"' % self.cfg["conta2_pasta"])
-        linhas.append("claude")
+        linhas.append("claude --resume %s" % retomar if retomar else "claude")
         with open(lancador, "w", encoding="mbcs") as f:
             f.write("\r\n".join(linhas) + "\r\n")
         try:
@@ -309,12 +339,13 @@ class ClaudeControl(wx.Frame):
         except OSError as erro:
             falar("Não consegui abrir o Claude: %s" % erro)
             return
-        falar("Abrindo o Claude com a conta %d na pasta %s. Espere uns segundos." % (conta, os.path.basename(pasta) or pasta) +
+        falar(("Abrindo a conversa antiga" if retomar else "Abrindo o Claude") +
+              " com a conta %d na pasta %s. Espere uns segundos." % (conta, os.path.basename(pasta) or pasta) +
               (" Se for a primeira vez, ele pede para entrar na conta: use Ctrl+L para ler a tela." if conta == 2 else ""))
         antes = set(pids_do_claude())
-        wx.CallLater(6000, self._depois_de_abrir, antes, conta)
+        wx.CallLater(6000, self._depois_de_abrir, antes, conta, bool(retomar))
 
-    def _depois_de_abrir(self, antes, conta):
+    def _depois_de_abrir(self, antes, conta, retomada=False):
         novos = [p for p in pids_do_claude() if p not in antes]
         if not novos:
             falar("O Claude ainda não abriu. Use o menu Conversa, Procurar o Claude de novo.")
@@ -326,6 +357,13 @@ class ClaudeControl(wx.Frame):
         self.respostas = []
         self.caixa.SetValue("")
         self.arquivo = None   # conversa nova: o arquivo aparece depois do primeiro pedido
+        if retomada:
+            self.arquivo_limpo = None
+            self._rever_arquivo()   # pega o arquivo da conversa continuada, pelo processo do Claude
+            if self.arquivo:
+                falar("Conversa antiga aberta.")
+                self.atualizar(anunciar_conversa=True)
+                return
         falar("Claude da conta %d pronto." % conta)
 
     def nova_conversa(self):

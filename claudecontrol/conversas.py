@@ -41,6 +41,88 @@ def conversa_do_processo(cfg, pid):
     return None
 
 
+def _inicio_da_conversa(arq, max_linhas=400):
+    """(pasta onde o Claude trabalhava, primeiro pedido) lendo só o começo do arquivo."""
+    pasta, pedido = "", ""
+    try:
+        with open(arq, encoding="utf-8", errors="replace") as f:
+            for n, linha in enumerate(f):
+                if n >= max_linhas or (pasta and pedido):
+                    break
+                if '"cwd"' not in linha and '"user"' not in linha:
+                    continue
+                try:
+                    d = json.loads(linha)
+                except ValueError:
+                    continue
+                pasta = pasta or d.get("cwd") or ""
+                if not pedido and d.get("type") == "user" and _eh_pedido_real(d):
+                    pedido = " ".join(_texto_usuario(d).split())[:80]
+    except OSError:
+        pass
+    return pasta, pedido
+
+
+def _titulo_no_fim(arq, tamanho=262144):
+    """O título mais novo, lendo só o fim do arquivo (o Claude escreve o título de novo de tempos em tempos)."""
+    try:
+        with open(arq, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - tamanho))
+            fim = f.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+    titulo = ""
+    for linha in fim.splitlines():
+        if '"ai-title"' in linha or '"custom-title"' in linha:
+            try:
+                d = json.loads(linha)
+            except ValueError:
+                continue
+            titulo = d.get("customTitle") or d.get("aiTitle") or titulo
+    return titulo
+
+
+def listar_conversas(cfg, dias=30, limite=100):
+    """Conversas guardadas pelo Claude Code, a mais nova primeiro: [{arquivo, conta, sessao, titulo, pasta, quando}].
+    Fica de fora a conversa que só tem o começo (sem nenhum pedido seu)."""
+    corte = time.time() - dias * 86400
+    achadas = []
+    for conta, pasta_conta in pastas_das_contas(cfg):
+        for a in glob.glob(os.path.join(pasta_conta, "projects", "*", "*.jsonl")):
+            try:
+                quando = os.path.getmtime(a)
+            except OSError:
+                continue
+            if quando >= corte:
+                achadas.append((quando, a, conta))
+    achadas.sort(reverse=True)
+    conversas = []
+    for quando, a, conta in achadas:
+        pasta, pedido = _inicio_da_conversa(a)
+        titulo = _titulo_no_fim(a) or pedido
+        if not titulo:
+            continue
+        conversas.append({"arquivo": a, "conta": conta, "sessao": os.path.splitext(os.path.basename(a))[0],
+                          "titulo": titulo, "pasta": pasta, "quando": quando})
+        if len(conversas) >= limite:
+            break
+    return conversas
+
+
+def descrever_quando(quando, agora=None):
+    agora = agora or time.time()
+    dia = time.localtime(quando)
+    hoje = time.localtime(agora)
+    ontem = time.localtime(agora - 86400)
+    hora = time.strftime("%H:%M", dia)
+    if dia[:3] == hoje[:3]:
+        return "hoje " + hora
+    if dia[:3] == ontem[:3]:
+        return "ontem " + hora
+    return time.strftime("%d/%m", dia) + " " + hora
+
+
 def titulo_da_conversa(arq):
     titulo = ""
     try:
