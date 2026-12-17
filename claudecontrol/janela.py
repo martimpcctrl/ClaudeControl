@@ -124,6 +124,7 @@ class ClaudeControl(wx.Frame):
 
         mj = wx.Menu()
         self._item(mj, "&Nova conversa\tCtrl+N", lambda e: self.nova_conversa())
+        self._item(mj, "Nova conversa em outra &pasta...\tCtrl+O", lambda e: self.abrir_em_outra_pasta())
         self._item(mj, "&Mostrar ou esconder a janela do Claude\tCtrl+J", lambda e: self.alternar_janela())
         self._item(mj, "&Procurar o Claude de novo", lambda e: self.conectar(True))
         self._item(mj, "&Escolher outro Claude aberto...", lambda e: self.escolher_claude())
@@ -260,14 +261,24 @@ class ClaudeControl(wx.Frame):
         else:
             self.abrir_claude(conta)
 
-    def abrir_em_outra_pasta(self, conta):
-        dlg = wx.DirDialog(self, "Pasta onde o Claude da conta %d vai abrir" % conta, self.cfg["pasta_trabalho"])
+    def abrir_em_outra_pasta(self, conta=None):
+        """Abre um Claude novo na pasta escolhida. Sem conta (Ctrl+O), pergunta se é a conta 1 ou a 2."""
+        rotulo = "Pasta onde o Claude vai trabalhar" + (" (conta %d)" % conta if conta else "")
+        dlg = wx.DirDialog(self, rotulo, self.cfg["pasta_trabalho"])
         pasta = dlg.GetPath() if dlg.ShowModal() == wx.ID_OK else None
         dlg.Destroy()
-        if pasta:
-            self.abrir_claude(conta, pasta)
-        else:
+        if not pasta:
             falar("Cancelado.")
+            return
+        if conta is None:
+            dlg = wx.SingleChoiceDialog(self, "Com qual conta?", "Conta do Claude", ["Conta 1", "Conta 2"])
+            dlg.SetSelection(1 if self.conta == 2 else 0)
+            conta = dlg.GetSelection() + 1 if dlg.ShowModal() == wx.ID_OK else None
+            dlg.Destroy()
+            if conta is None:
+                falar("Cancelado.")
+                return
+        self.abrir_claude(conta, pasta)
 
     def abrir_claude(self, conta, pasta=None):
         pasta = pasta or self.cfg["pasta_trabalho"]
