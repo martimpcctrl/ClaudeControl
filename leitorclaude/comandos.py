@@ -1,0 +1,50 @@
+"""Comandos do Claude que aparecem no menu e na ajuda, e os atalhos do leitor."""
+
+
+# (seção, nome no menu, texto enviado, explicação, abre um menu na tela do Claude?)
+COMANDOS = [
+    ("Código", "Code review", "/code-review", "Revisa as mudanças procurando erros.", False),
+    ("Código", "Simplificar o código", "/simplify", "Limpa e simplifica o código mudado.", False),
+    ("Código", "Revisão de segurança", "/security-review", "Procura problemas de segurança nas mudanças.", False),
+    ("Git", "Fazer o commit", "faça o commit", "Pede o commit local do que foi feito.", False),
+    ("Git", "Enviar para o GitHub", "sobe", "Pede para enviar os commits para o GitHub.", False),
+    ("Informações", "Ver o uso", "/usage", "Mostra quanto do seu plano já foi usado.", True),
+    ("Informações", "Custo desta conversa", "/cost", "Mostra quanto esta conversa gastou.", False),
+    ("Informações", "Espaço da conversa", "/context", "Mostra quanto da memória da conversa já foi usada.", False),
+    ("Informações", "Situação do Claude", "/status", "Mostra versão, modelo e conta.", True),
+    ("Conversa", "Nova conversa (limpar)", "/clear", "Começa do zero, esquecendo esta conversa.", False),
+    ("Conversa", "Resumir a conversa", "/compact", "Resume a conversa para liberar espaço.", False),
+    ("Conversa", "Abrir conversa antiga", "/resume", "Mostra a lista de conversas antigas.", True),
+    ("Ajustes do Claude", "Trocar o modelo", "/model", "Escolhe qual modelo do Claude usar.", True),
+    ("Ajustes do Claude", "Configurações do Claude", "/config", "Abre as configurações do próprio Claude.", True),
+    ("Ajustes do Claude", "Memória", "/memory", "Abre os arquivos de memória do Claude.", True),
+    ("Ajustes do Claude", "Entrar na conta (login)", "/login", "Entra numa conta do Claude (abre o navegador).", True),
+    ("Ajustes do Claude", "Ajuda do Claude", "/help", "Mostra a ajuda do próprio Claude.", True),
+    ("Voz", "Começar a chamada", "/voice call", "Conversa falando com o Claude, como uma ligação.", False),
+    ("Voz", "Encerrar a chamada", "/voice hangup", "Desliga a chamada.", False),
+    ("Voz", "Microfone mudo", "/voice mute", "Na chamada, o Claude para de ouvir você.", False),
+    ("Voz", "Tirar o mudo", "/voice unmute", "Na chamada, o Claude volta a ouvir você.", False),
+]
+
+ATALHOS = [
+    ("Enter no campo de pedido", "Envia o pedido para o Claude. Com o campo vazio, manda só o Enter."),
+    ("Ctrl+D", "Falar por voz: abre a digitação por voz do Windows no campo de pedido."),
+    ("Ctrl+Shift+D", "Começa ou encerra a chamada de voz do Claude (/voice call e /voice hangup)."),
+    ("Ctrl+Shift+M", "Na chamada: deixa o microfone mudo ou tira o mudo."),
+    ("Ctrl+E", "Vai para o campo de pedido."),
+    ("Ctrl+R", "Vai para a caixa da resposta."),
+    ("F5", "Lê de novo e mostra a última resposta."),
+    ("Ctrl+Seta para cima", "Resposta anterior."),
+    ("Ctrl+Seta para baixo", "Próxima resposta."),
+    ("Ctrl+End", "Última resposta (ou a que está sendo escrita)."),
+    ("Ctrl+Shift+C", "Copia a resposta inteira."),
+    ("Ctrl+L", "Mostra o que está na tela do Claude agora (para os menus dele)."),
+    ("Alt+Seta para cima / baixo", "Anda nos menus do Claude e fala a opção escolhida."),
+    ("Alt+Enter", "Manda Enter para o Claude (confirma a opção do menu dele)."),
+    ("Shift+Esc", "Manda Esc para o Claude: fecha o menu dele ou interrompe. Na chamada, encerra a chamada."),
+    ("Alt+M", "Troca o modo do Claude (como o Shift+Tab lá)."),
+    ("Ctrl+J", "Mostra ou esconde a janela do Claude."),
+    ("Ctrl+1 / Ctrl+2", "Abre um Claude novo com a conta 1 ou a conta 2."),
+    ("Ctrl+vírgula", "Configurações do leitor."),
+    ("F1", "Esta ajuda."),
+]

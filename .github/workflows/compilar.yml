@@ -1,0 +1,48 @@
+# Compila o LeitorClaude.exe a cada envio para a main.
+# Se o número em leitorclaude/versao.py mudou, publica uma versão nova (release) com o exe,
+# que o atualizador dos usuários baixa.
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Compilar o exe
+        run: pyinstaller --noconfirm --onefile --windowed --name LeitorClaude --collect-all accessible_output2 leitor_claude.pyw
+
+      - name: Guardar o exe desta compilação
+        uses: actions/upload-artifact@v4
+        with:
+          name: LeitorClaude
+          path: dist/LeitorClaude.exe
+
+      - name: Publicar versão nova (se o número mudou)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versao=$(python -c "import re; print(re.search(r'VERSAO = \"(.+?)\"', open('leitorclaude/versao.py', encoding='utf-8').read()).group(1))")
+          if gh release view "v$versao" >/dev/null 2>&1; then
+            echo "A versão $versao já foi publicada; só ficou a compilação nos artefatos."
+          else
+            gh release create "v$versao" dist/LeitorClaude.exe --title "Leitor do Claude $versao" --notes "Versão $versao. Baixe o LeitorClaude.exe."
+          fi

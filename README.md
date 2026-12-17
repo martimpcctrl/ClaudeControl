@@ -1,0 +1,38 @@
+# Leitor do Claude
+
+App para Windows, acessível para leitores de tela (NVDA), que usa o **Claude Code** já aberto no terminal:
+
+- mostra as respostas numa caixa só de leitura, inclusive enquanto o Claude escreve;
+- manda pedidos e comandos para o Claude com a janela dele escondida;
+- liga a chamada de voz do Claude (`/voice call`);
+- abre o Claude com duas contas diferentes;
+- avisa e instala sozinho as versões novas.
+
+Ele não abre outro Claude por trás: usa o que você deixou aberto.
+
+## Como usar
+
+Baixe o `LeitorClaude.exe` na página de versões (Releases) e abra com o Claude Code aberto num terminal.
+F1 mostra todos os atalhos e comandos. Ctrl+vírgula abre as configurações.
+
+## Rodar pelo código
+
+```
+pip install -r requirements.txt
+pythonw leitor_claude.pyw
+```
+
+## Partes do código (pasta `leitorclaude`)
+
+- `janela.py`: a janela principal e os menus.
+- `console.py`: acha o Claude, lê a tela dele e digita nele, mesmo escondido.
+- `conversas.py`: lê as conversas guardadas pelo Claude Code e separa as respostas.
+- `dialogos.py`: ajuda e configurações.
+- `comandos.py`: comandos do menu e lista de atalhos.
+- `config.py`: configurações salvas.
+- `atualizador.py` e `versao.py`: atualização pelo GitHub.
+- `fala.py` e `teclado.py`: fala pelo NVDA e digitação por voz do Windows.
+
+## Publicar uma versão nova
+
+Mude o número em `leitorclaude/versao.py` e envie para a `main`. O GitHub compila e publica sozinho.
