@@ -1,6 +1,5 @@
-# A cada envio para a main: roda os testes e, se passarem, compila o ClaudeControl.exe.
-# Se o número em claudecontrol/versao.py mudou, publica uma versão nova (release) com o exe,
-# que o atualizador dos usuários baixa.
+# A cada envio para a main: roda os testes e, se passarem, compila o ClaudeControl.exe, monta o instalador
+# e testa instalar (normal e portátil). Se o número em claudecontrol/versao.py mudou, publica a versão nova.
 name: Compilar
 
 on:
@@ -29,25 +28,63 @@ jobs:
       - name: Rodar os testes (se algum falhar, não compila nem publica)
         run: python -m pytest -v
 
+      - name: Ler a versão
+        id: versao
+        shell: bash
+        run: echo "valor=$(python -c "import re; print(re.search(r'VERSAO = \"(.+?)\"', open('claudecontrol/versao.py', encoding='utf-8').read()).group(1))")" >> "$GITHUB_OUTPUT"
+
       - name: Compilar o exe
         run: pyinstaller --noconfirm --onefile --windowed --name ClaudeControl --collect-all accessible_output2 claude_control.pyw
 
-      - name: Guardar o exe desta compilação
+      - name: Montar o instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DVersao=${{ steps.versao.outputs.valor }}" instalador\claudecontrol.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Testar o instalador (normal e portátil)
+        shell: pwsh
+        run: |
+          $inst = "dist\ClaudeControl-Instalador.exe"
+          $normal = "$env:RUNNER_TEMP\normal"
+          $port = "$env:RUNNER_TEMP\portatil"
+          Start-Process $inst -Wait -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/DIR=$normal"
+          Start-Process $inst -Wait -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/PORTATIL=1", "/DIR=$port"
+          $erros = @()
+          if (-not (Test-Path "$normal\ClaudeControl.exe")) { $erros += "normal: falta o exe" }
+          if (-not (Test-Path "$normal\unins000.exe")) { $erros += "normal: falta o desinstalador" }
+          if (Test-Path "$normal\portatil.txt") { $erros += "normal: não devia ser portátil" }
+          if (-not (Test-Path "$port\ClaudeControl.exe")) { $erros += "portátil: falta o exe" }
+          if (-not (Test-Path "$port\portatil.txt")) { $erros += "portátil: falta o portatil.txt" }
+          if (Test-Path "$port\unins000.exe") { $erros += "portátil: não devia ter desinstalador" }
+          Start-Process "$normal\unins000.exe" -Wait -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES"
+          Start-Sleep -Seconds 3
+          if (Test-Path "$normal\ClaudeControl.exe") { $erros += "desinstalar: o exe ficou" }
+          if ($erros.Count -gt 0) { $erros | ForEach-Object { Write-Error $_ }; exit 1 }
+          Write-Host "Instalador testado: normal, portátil e desinstalar funcionaram."
+
+      - name: Guardar o que foi compilado
         uses: actions/upload-artifact@v4
         with:
           name: ClaudeControl
-          path: dist/ClaudeControl.exe
+          path: |
+            dist/ClaudeControl.exe
+            dist/ClaudeControl-Instalador.exe
 
       - name: Publicar versão nova (se o número mudou)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          versao=$(python -c "import re; print(re.search(r'VERSAO = \"(.+?)\"', open('claudecontrol/versao.py', encoding='utf-8').read()).group(1))")
+          versao="${{ steps.versao.outputs.valor }}"
           if gh release view "v$versao" >/dev/null 2>&1; then
             echo "A versão $versao já foi publicada; só ficou a compilação nos artefatos."
           else
             # Cópia com o nome antigo: a versão 1.0.0 (Leitor do Claude) procura este nome para se atualizar.
             cp dist/ClaudeControl.exe dist/LeitorClaude.exe
-            gh release create "v$versao" dist/ClaudeControl.exe dist/LeitorClaude.exe --title "Claude Control $versao" --notes "Versão $versao. Baixe o ClaudeControl.exe."
+            gh release create "v$versao" dist/ClaudeControl-Instalador.exe dist/ClaudeControl.exe dist/LeitorClaude.exe \
+              --title "Claude Control $versao" \
+              --notes "Versão $versao. Baixe o ClaudeControl-Instalador.exe: ele deixa escolher entre instalar normal ou portátil. O ClaudeControl.exe sozinho também funciona, sem instalar."
           fi

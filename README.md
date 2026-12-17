@@ -12,8 +12,15 @@ Ele não abre outro Claude por trás: usa o que você deixou aberto.
 
 ## Como usar
 
-Baixe o `ClaudeControl.exe` na página de versões (Releases) e abra com o Claude Code aberto num terminal.
-F1 mostra todos os atalhos e comandos. Ctrl+vírgula abre as configurações.
+Baixe o **ClaudeControl-Instalador.exe** na página de versões (Releases). Ele pergunta como você quer usar:
+
+- **Instalar normal:** atalho no menu Iniciar (e, se quiser, na área de trabalho) e desinstalador.
+- **Portátil:** só copia para uma pasta, que pode ser um pendrive. As configurações ficam junto, na pasta `dados`.
+
+Não pede administrador. Também dá para baixar só o `ClaudeControl.exe` e abrir direto.
+Para deixar qualquer cópia portátil, crie um arquivo `portatil.txt` ao lado do exe.
+
+Abra com o Claude Code aberto num terminal. F1 mostra todos os atalhos e comandos. Ctrl+vírgula abre as configurações.
 
 ## Rodar pelo código
 

@@ -1,9 +1,27 @@
-"""Configurações do Claude Control, guardadas em %APPDATA%\\ClaudeControl\\config.json."""
+"""Configurações do Claude Control, guardadas em %APPDATA%\\ClaudeControl\\config.json.
+No modo portátil (arquivo portatil.txt ao lado do programa), ficam na pasta "dados", junto do programa."""
 import json
 import os
+import sys
 
 PASTA_HOME = os.path.expanduser("~")
-PASTA_CONFIG = os.path.join(os.environ.get("APPDATA", PASTA_HOME), "ClaudeControl")
+
+
+def pasta_do_app():
+    """Onde está o programa: a pasta do exe, ou a pasta do código quando roda pelo Python."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def escolher_pasta_config(pasta_app, appdata):
+    if os.path.exists(os.path.join(pasta_app, "portatil.txt")):
+        return os.path.join(pasta_app, "dados")
+    return os.path.join(appdata, "ClaudeControl")
+
+
+PASTA_CONFIG = escolher_pasta_config(pasta_do_app(), os.environ.get("APPDATA", PASTA_HOME))
+PORTATIL = PASTA_CONFIG.startswith(pasta_do_app())
 ARQ_CONFIG = os.path.join(PASTA_CONFIG, "config.json")
 # Pasta de quando o app se chamava Leitor do Claude: as configurações de lá são trazidas na primeira vez.
 ARQ_CONFIG_ANTIGO = os.path.join(os.environ.get("APPDATA", PASTA_HOME), "LeitorClaude", "config.json")
