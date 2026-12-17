@@ -74,4 +74,7 @@ def instalar(endereco):
     except OSError:
         os.rename(antigo, atual)
         raise
-    subprocess.Popen([atual])
+    # Sem isto o exe novo achava que era parte deste e usava a mesma pasta temporária (_MEI...): o antigo,
+    # ao fechar, não conseguia apagá-la e mostrava o aviso "Failed to remove temporary directory".
+    ambiente = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+    subprocess.Popen([atual], env=ambiente, close_fds=True)
