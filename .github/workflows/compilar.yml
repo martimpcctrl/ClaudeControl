@@ -84,7 +84,17 @@ jobs:
           else
             # Cópia com o nome antigo: a versão 1.0.0 (Leitor do Claude) procura este nome para se atualizar.
             cp dist/ClaudeControl.exe dist/LeitorClaude.exe
+            # As notas da versão vêm da mensagem do commit (o que mudou), sem as linhas de coautoria.
+            # O site martimtech.ddns.net mostra estas notas no histórico de versões do programa.
+            git log -1 --format=%B | grep -v -E '^(Co-Authored-By|Claude-Session):' > msg.txt
+            {
+              echo "## $(head -n 1 msg.txt | sed -E 's/ *\(versão [0-9.]+\)$//')"
+              # junta as linhas de cada parágrafo (a mensagem do commit quebra as linhas no meio das frases)
+              tail -n +2 msg.txt | awk 'NF { b = b ? b " " $0 : $0; next } b { print b; print ""; b = "" } END { if (b) print b }'
+              echo
+              echo "Baixe o ClaudeControl-Instalador.exe: ele deixa escolher entre instalar normal ou portátil. O ClaudeControl.exe sozinho também funciona, sem instalar."
+            } > notas.txt
             gh release create "v$versao" dist/ClaudeControl-Instalador.exe dist/ClaudeControl.exe dist/LeitorClaude.exe \
               --title "Claude Control $versao" \
-              --notes "Versão $versao. Baixe o ClaudeControl-Instalador.exe: ele deixa escolher entre instalar normal ou portátil. O ClaudeControl.exe sozinho também funciona, sem instalar."
+              --notes-file notas.txt
           fi
