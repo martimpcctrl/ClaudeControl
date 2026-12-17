@@ -48,18 +48,19 @@ class ClaudeControl(wx.Frame):
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)
         sz.Add(wx.StaticText(p, label="Resposta do Claude"), 0, wx.LEFT | wx.TOP, 6)
-        self.caixa = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+        self.caixa = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2 | wx.TE_PROCESS_ENTER)
         self.caixa.SetName("Resposta do Claude")
         sz.Add(self.caixa, 1, wx.EXPAND | wx.ALL, 6)
         sz.Add(wx.StaticText(p, label="Pedido para o Claude (Enter envia, Shift+Enter pula linha)"), 0, wx.LEFT, 6)
         # Várias linhas: colar um texto com quebras mantém as quebras, e Shift+Enter cria linha nova.
-        self.campo = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_RICH2, size=(-1, 90))
+        # TE_PROCESS_ENTER: o Enter vai para o campo (sem ele, a janela pegava o Enter e o Windows dava o som de erro).
+        self.campo = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_RICH2 | wx.TE_PROCESS_ENTER, size=(-1, 90))
         self.campo.SetName("Pedido para o Claude")
         sz.Add(self.campo, 0, wx.EXPAND | wx.ALL, 6)
         p.SetSizer(sz)
         self.CreateStatusBar()
-        # Na janela inteira, antes dos menus e do próprio campo: assim o Enter sempre chega.
-        self.Bind(wx.EVT_CHAR_HOOK, self._tecla_no_campo)
+        self.campo.Bind(wx.EVT_KEY_DOWN, self._tecla_no_campo)
+        self.caixa.Bind(wx.EVT_KEY_DOWN, self._tecla_na_caixa)
         self.campo.Bind(wx.EVT_TEXT, self._texto_mudou)
 
         self.timer = wx.Timer(self)          # acompanha a resposta (só depois de um envio)
@@ -660,14 +661,19 @@ class ClaudeControl(wx.Frame):
         else:
             self.escolha["marcada"] = escolha["marcada"]
 
-    def _tecla_no_campo(self, e):
-        if wx.Window.FindFocus() is not self.campo:
-            e.Skip()
+    def _tecla_na_caixa(self, e):
+        # Enter na caixa de resposta (só leitura) não faz nada: sem isto o Windows dava o som de erro.
+        if e.GetKeyCode() in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
             return
+        e.Skip()
+
+    def _tecla_no_campo(self, e):
         tecla = e.GetKeyCode()
         if tecla in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and not (e.ControlDown() or e.AltDown()):
+            # Tratado aqui, sem passar adiante: o campo não recebe este Enter (nem envia duas vezes, nem põe
+            # a quebra "mole" dele). Enter envia; Shift+Enter pula linha.
             if e.ShiftDown():
-                self.campo.WriteText("\n")   # linha nova de verdade (o campo sozinho poria uma quebra "mole")
+                self.campo.WriteText("\n")
             else:
                 self._enter_no_campo(None)
             return
