@@ -1,5 +1,5 @@
 """Procura e instala a versão oficial mais nova, publicada nas versões (releases) do GitHub.
-Só funciona no programa compilado (LeitorClaude.exe); rodando pelo código, use o git."""
+Só funciona no programa compilado (ClaudeControl.exe); rodando pelo código, use o git."""
 import json
 import os
 import subprocess
@@ -8,7 +8,7 @@ import urllib.request
 
 from .versao import REPOSITORIO, VERSAO
 
-NOME_EXE = "LeitorClaude.exe"
+NOME_EXE = "ClaudeControl.exe"
 
 
 def compilado():
@@ -30,7 +30,7 @@ def versao_mais_nova():
     Dá erro (OSError/ValueError) se não conseguir perguntar ao GitHub."""
     pedido = urllib.request.Request(
         "https://api.github.com/repos/%s/releases/latest" % REPOSITORIO,
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "LeitorClaude"})
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "ClaudeControl"})
     with urllib.request.urlopen(pedido, timeout=15) as r:
         dados = json.load(r)
     tag = dados.get("tag_name", "")
@@ -56,7 +56,7 @@ def instalar(endereco):
     atual = sys.executable
     novo = atual + ".novo"
     antigo = atual + ".antigo"
-    pedido = urllib.request.Request(endereco, headers={"User-Agent": "LeitorClaude"})
+    pedido = urllib.request.Request(endereco, headers={"User-Agent": "ClaudeControl"})
     with urllib.request.urlopen(pedido, timeout=120) as r, open(novo, "wb") as f:
         while True:
             pedaco = r.read(65536)

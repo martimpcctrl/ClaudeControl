@@ -8,7 +8,7 @@ from .fala import falar
 
 class DialogoAjuda(wx.Dialog):
     def __init__(self, pai):
-        super().__init__(pai, title="Ajuda do Leitor do Claude", size=(700, 560))
+        super().__init__(pai, title="Ajuda do Claude Control", size=(700, 560))
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)
         texto_atalhos = "\r\n".join("%s: %s" % a for a in ATALHOS)
@@ -19,7 +19,7 @@ class DialogoAjuda(wx.Dialog):
                 if s == sec:
                     secoes.append("  %s (%s): %s" % (nome, cmd, expl))
         texto_cmds = "\r\n".join(secoes)
-        for rotulo, texto in (("Atalhos do leitor", texto_atalhos), ("Comandos do Claude (menu Comandos)", texto_cmds)):
+        for rotulo, texto in (("Atalhos do Claude Control", texto_atalhos), ("Comandos do Claude (menu Comandos)", texto_cmds)):
             sz.Add(wx.StaticText(p, label=rotulo), 0, wx.LEFT | wx.TOP, 8)
             caixa = wx.TextCtrl(p, value=texto, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
             caixa.SetName(rotulo)
@@ -32,9 +32,9 @@ class DialogoAjuda(wx.Dialog):
 class DialogoConfig(wx.Dialog):
     CAIXAS = {
         "Geral": [
-            ("esconder_claude", "Esconder a janela do Claude enquanto o leitor está aberto"),
-            ("mostrar_ao_fechar", "Mostrar a janela do Claude de volta ao fechar o leitor"),
-            ("procurar_atualizacao", "Procurar uma versão nova do leitor ao abrir"),
+            ("esconder_claude", "Esconder a janela do Claude enquanto o Claude Control está aberto"),
+            ("mostrar_ao_fechar", "Mostrar a janela do Claude de volta ao fechar o Claude Control"),
+            ("procurar_atualizacao", "Procurar uma versão nova do Claude Control ao abrir"),
         ],
         "Leitura": [
             ("tirar_markdown", "Tirar asteriscos, crases e marcas de título das respostas"),
@@ -53,7 +53,7 @@ class DialogoConfig(wx.Dialog):
     }
 
     def __init__(self, pai, cfg):
-        super().__init__(pai, title="Configurações do Leitor do Claude", size=(680, 460))
+        super().__init__(pai, title="Configurações do Claude Control", size=(680, 460))
         self.caixas = {}
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)

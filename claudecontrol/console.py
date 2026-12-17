@@ -52,7 +52,7 @@ SHIFT_PRESSED = 0x0010
 
 
 class _Anexado:
-    """Liga o leitor ao console do Claude enquanto dura o `with`."""
+    """Liga o app ao console do Claude enquanto dura o `with`."""
 
     def __init__(self, pid):
         self.pid = pid

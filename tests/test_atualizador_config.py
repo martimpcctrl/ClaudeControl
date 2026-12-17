@@ -1,5 +1,5 @@
-from leitorclaude import atualizador, config
-from leitorclaude.versao import VERSAO
+from claudecontrol import atualizador, config
+from claudecontrol.versao import VERSAO
 
 
 def test_comparar_versoes():

@@ -1,4 +1,4 @@
-from leitorclaude.console import achar_escolha, bloco_sendo_escrito, limpar_titulo
+from claudecontrol.console import achar_escolha, bloco_sendo_escrito, limpar_titulo
 
 
 def test_permissao_numerada():

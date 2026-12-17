@@ -1,4 +1,4 @@
-"""Comandos do Claude que aparecem no menu e na ajuda, e os atalhos do leitor."""
+"""Comandos do Claude que aparecem no menu e na ajuda, e os atalhos do Claude Control."""
 
 
 # (seção, nome no menu, texto enviado, explicação, abre um menu na tela do Claude?)
@@ -28,7 +28,7 @@ COMANDOS = [
 
 ATALHOS = [
     ("Enter no campo de pedido", "Envia o pedido para o Claude. Com o campo vazio, manda só o Enter."),
-    ("Quando o Claude perguntar", "O leitor avisa e lê as opções. Digite o número no campo de pedido e aperte Enter."),
+    ("Quando o Claude perguntar", "O Claude Control avisa e lê as opções. Digite o número no campo de pedido e aperte Enter."),
     ("Ctrl+D", "Falar por voz: abre a digitação por voz do Windows no campo de pedido."),
     ("Ctrl+Shift+D", "Começa ou encerra a chamada de voz do Claude (/voice call e /voice hangup)."),
     ("Ctrl+Shift+M", "Na chamada: deixa o microfone mudo ou tira o mudo."),
@@ -46,6 +46,6 @@ ATALHOS = [
     ("Alt+M", "Troca o modo do Claude (como o Shift+Tab lá)."),
     ("Ctrl+J", "Mostra ou esconde a janela do Claude."),
     ("Ctrl+1 / Ctrl+2", "Abre um Claude novo com a conta 1 ou a conta 2."),
-    ("Ctrl+vírgula", "Configurações do leitor."),
+    ("Ctrl+vírgula", "Configurações do Claude Control."),
     ("F1", "Esta ajuda."),
 ]

@@ -1,10 +1,12 @@
-"""Configurações do leitor, guardadas em %APPDATA%\\LeitorClaude\\config.json."""
+"""Configurações do Claude Control, guardadas em %APPDATA%\\ClaudeControl\\config.json."""
 import json
 import os
 
 PASTA_HOME = os.path.expanduser("~")
-PASTA_CONFIG = os.path.join(os.environ.get("APPDATA", PASTA_HOME), "LeitorClaude")
+PASTA_CONFIG = os.path.join(os.environ.get("APPDATA", PASTA_HOME), "ClaudeControl")
 ARQ_CONFIG = os.path.join(PASTA_CONFIG, "config.json")
+# Pasta de quando o app se chamava Leitor do Claude: as configurações de lá são trazidas na primeira vez.
+ARQ_CONFIG_ANTIGO = os.path.join(os.environ.get("APPDATA", PASTA_HOME), "LeitorClaude", "config.json")
 
 
 CONFIG_PADRAO = {
@@ -20,14 +22,15 @@ CONFIG_PADRAO = {
     "voz_enviar_sozinho": False,       # Voz
     "conta2_pasta": os.path.join(PASTA_HOME, ".claude-conta2"),   # Contas
     "pasta_trabalho": os.path.join(PASTA_HOME, "Documents"),
-    "janela_escondida": 0,             # interno: janela que o leitor escondeu (para devolver)
+    "janela_escondida": 0,             # interno: janela que o app escondeu (para devolver)
 }
 
 
 def carregar_config():
     cfg = dict(CONFIG_PADRAO)
+    arq = ARQ_CONFIG if os.path.exists(ARQ_CONFIG) or not os.path.exists(ARQ_CONFIG_ANTIGO) else ARQ_CONFIG_ANTIGO
     try:
-        with open(ARQ_CONFIG, encoding="utf-8") as f:
+        with open(arq, encoding="utf-8") as f:
             cfg.update(json.load(f))
     except (OSError, ValueError):
         pass

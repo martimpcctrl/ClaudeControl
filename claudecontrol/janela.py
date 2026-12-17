@@ -1,4 +1,4 @@
-"""Janela principal do Leitor do Claude."""
+"""Janela principal do Claude Control."""
 import os
 import shutil
 import subprocess
@@ -21,9 +21,9 @@ from .teclado import tecla_win_h
 from .versao import VERSAO
 
 
-class Leitor(wx.Frame):
+class ClaudeControl(wx.Frame):
     def __init__(self):
-        super().__init__(None, title="Leitor do Claude", size=(820, 640))
+        super().__init__(None, title="Claude Control", size=(820, 640))
         self.cfg = carregar_config()
         self.pid = None
         self.conta = 1
@@ -128,7 +128,7 @@ class Leitor(wx.Frame):
         ma = wx.Menu()
         self._item(ma, "&Ajuda\tF1", lambda e: self.ajuda())
         self._item(ma, "&Procurar atualização", lambda e: self.procurar_atualizacao(True))
-        self._item(ma, "&Sobre", lambda e: falar("Leitor do Claude, versão " + VERSAO + "."))
+        self._item(ma, "&Sobre", lambda e: falar("Claude Control, versão " + VERSAO + "."))
         barra.Append(ma, "A&juda")
         self.SetMenuBar(barra)
 
@@ -193,7 +193,7 @@ class Leitor(wx.Frame):
         if self.janela_claude and self.janela_claude != janela and self.escondida:
             self._mostrar_janela(True)
         self.pid, self.nome_conversa, self.janela_claude, self.arquivo, self.conta = pid, nome, janela, arq, conta
-        self.SetTitle("Leitor do Claude - %s (conta %d)" % (nome, conta))
+        self.SetTitle("Claude Control - %s (conta %d)" % (nome, conta))
         if self.cfg["esconder_claude"]:
             self._mostrar_janela(False)
 
@@ -207,7 +207,7 @@ class Leitor(wx.Frame):
             if arq and arq != self.arquivo:
                 self.arquivo, self.conta = arq, conta
                 self.nome_conversa = limpar_titulo(titulo)
-                self.SetTitle("Leitor do Claude - %s (conta %d)" % (self.nome_conversa, conta))
+                self.SetTitle("Claude Control - %s (conta %d)" % (self.nome_conversa, conta))
 
     def abrir_claude(self, conta):
         pasta = self.cfg["pasta_trabalho"]
@@ -260,7 +260,7 @@ class Leitor(wx.Frame):
         return True
 
     def _devolver_janela_antiga(self):
-        # Se o leitor fechou sem devolver (travou), a janela escondida volta agora.
+        # Se o app fechou sem devolver (travou), a janela escondida volta agora.
         antiga = self.cfg.get("janela_escondida") or 0
         if antiga and user32.IsWindow(antiga) and not user32.IsWindowVisible(antiga):
             user32.ShowWindow(antiga, 5)
@@ -274,7 +274,7 @@ class Leitor(wx.Frame):
         if self.escondida:
             falar("Janela do Claude escondida.")
         else:
-            falar("Janela do Claude visível. Ela fica atrás do leitor.")
+            falar("Janela do Claude visível. Ela fica atrás do Claude Control.")
             self.Raise()
 
     def _ao_fechar(self, e):
@@ -678,7 +678,7 @@ class Leitor(wx.Frame):
                 falar("Você já está com a versão mais nova, " + VERSAO + ".")
             return
         nova, endereco = achada
-        dlg = wx.MessageDialog(self, "Tem uma versão nova do Leitor do Claude: %s (a sua é %s).\n\nAtualizar agora?"
+        dlg = wx.MessageDialog(self, "Tem uma versão nova do Claude Control: %s (a sua é %s).\n\nAtualizar agora?"
                                % (nova, VERSAO), "Atualização", wx.YES_NO | wx.ICON_QUESTION)
         dlg.SetYesNoLabels("Atualizar", "Agora não")
         resposta = dlg.ShowModal()
@@ -686,7 +686,7 @@ class Leitor(wx.Frame):
         if resposta != wx.ID_YES:
             falar("Fica para depois.")
             return
-        falar("Baixando a versão %s. O leitor fecha e abre de novo sozinho." % nova)
+        falar("Baixando a versão %s. O Claude Control fecha e abre de novo sozinho." % nova)
 
         def baixar():
             try:

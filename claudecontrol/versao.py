@@ -1,3 +1,3 @@
 """Versão do app. Mude aqui antes de enviar: o GitHub publica uma versão nova quando este número muda."""
-VERSAO = "1.0.0"
-REPOSITORIO = "martimpcctrl/LeitorClaude"
+VERSAO = "1.0.1"
+REPOSITORIO = "martimpcctrl/ClaudeControl"

@@ -1,4 +1,4 @@
-# Leitor do Claude
+# Claude Control
 
 App para Windows, acessível para leitores de tela (NVDA), que usa o **Claude Code** já aberto no terminal:
 
@@ -12,17 +12,17 @@ Ele não abre outro Claude por trás: usa o que você deixou aberto.
 
 ## Como usar
 
-Baixe o `LeitorClaude.exe` na página de versões (Releases) e abra com o Claude Code aberto num terminal.
+Baixe o `ClaudeControl.exe` na página de versões (Releases) e abra com o Claude Code aberto num terminal.
 F1 mostra todos os atalhos e comandos. Ctrl+vírgula abre as configurações.
 
 ## Rodar pelo código
 
 ```
 pip install -r requirements.txt
-pythonw leitor_claude.pyw
+pythonw claude_control.pyw
 ```
 
-## Partes do código (pasta `leitorclaude`)
+## Partes do código (pasta `claudecontrol`)
 
 - `janela.py`: a janela principal e os menus.
 - `console.py`: acha o Claude, lê a tela dele e digita nele, mesmo escondido.
@@ -44,4 +44,4 @@ O GitHub roda os testes a cada envio. Se algum falhar, ele não compila nem publ
 
 ## Publicar uma versão nova
 
-Mude o número em `leitorclaude/versao.py` e envie para a `main`. O GitHub compila e publica sozinho.
+Mude o número em `claudecontrol/versao.py` e envie para a `main`. O GitHub compila e publica sozinho.

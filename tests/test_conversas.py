@@ -1,6 +1,6 @@
 import json
 
-from leitorclaude.conversas import ler_conversa, limpar_markdown, normalizar, para_caixa
+from claudecontrol.conversas import ler_conversa, limpar_markdown, normalizar, para_caixa
 
 
 def _escrever(caminho, registros):
