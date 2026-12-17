@@ -49,6 +49,8 @@ kernel32.WriteConsoleInputW.argtypes = [ctypes.c_void_p, ctypes.POINTER(_INPUT_R
 
 VK_TAB, VK_RETURN, VK_ESC, VK_UP, VK_DOWN = 0x09, 0x0D, 0x1B, 0x26, 0x28
 SHIFT_PRESSED = 0x0010
+LEFT_CTRL_PRESSED = 0x0008
+VK_J = 0x4A
 
 
 class _Anexado:
@@ -191,15 +193,26 @@ def _evento(vk, ch, desce, ctrl=0):
     return r
 
 
-def mandar_teclas(pid, texto="", teclas=()):
-    """Escreve `texto` e depois as `teclas` [(vk, caractere, ctrl)] no console do Claude."""
+def eventos_do_texto(texto):
+    """Teclas para escrever `texto`. Cada quebra de linha vira Ctrl+J, que no Claude Code cria uma linha nova
+    no pedido sem enviar (o Enter enviaria)."""
     eventos = []
-    for ch in texto:
+    for ch in texto.replace("\r\n", "\n").replace("\r", "\n"):
+        if ch == "\n":
+            eventos.append(_evento(VK_J, "\n", True, LEFT_CTRL_PRESSED))
+            eventos.append(_evento(VK_J, "\n", False, LEFT_CTRL_PRESSED))
+            continue
         codigo = ch.encode("utf-16-le")
         for k in range(0, len(codigo), 2):
             u = chr(codigo[k] | (codigo[k + 1] << 8))
             eventos.append(_evento(0, u, True))
             eventos.append(_evento(0, u, False))
+    return eventos
+
+
+def mandar_teclas(pid, texto="", teclas=()):
+    """Escreve `texto` e depois as `teclas` [(vk, caractere, ctrl)] no console do Claude."""
+    eventos = eventos_do_texto(texto)
     for vk, ch, ctrl in teclas:
         eventos.append(_evento(vk, ch, True, ctrl))
         eventos.append(_evento(vk, ch, False, ctrl))

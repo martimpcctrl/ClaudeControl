@@ -50,13 +50,14 @@ class ClaudeControl(wx.Frame):
         self.caixa = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
         self.caixa.SetName("Resposta do Claude")
         sz.Add(self.caixa, 1, wx.EXPAND | wx.ALL, 6)
-        sz.Add(wx.StaticText(p, label="Pedido para o Claude (Enter envia)"), 0, wx.LEFT, 6)
-        self.campo = wx.TextCtrl(p, style=wx.TE_PROCESS_ENTER)
+        sz.Add(wx.StaticText(p, label="Pedido para o Claude (Enter envia, Shift+Enter pula linha)"), 0, wx.LEFT, 6)
+        # Várias linhas: colar um texto com quebras mantém as quebras, e Shift+Enter cria linha nova.
+        self.campo = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_RICH2, size=(-1, 90))
         self.campo.SetName("Pedido para o Claude")
         sz.Add(self.campo, 0, wx.EXPAND | wx.ALL, 6)
         p.SetSizer(sz)
         self.CreateStatusBar()
-        self.campo.Bind(wx.EVT_TEXT_ENTER, self._enter_no_campo)
+        self.campo.Bind(wx.EVT_KEY_DOWN, self._tecla_no_campo)
 
         self.timer = wx.Timer(self)          # acompanha a resposta (só depois de um envio)
         self.Bind(wx.EVT_TIMER, self._ao_timer, self.timer)
@@ -69,7 +70,7 @@ class ClaudeControl(wx.Frame):
         self.Show()
         self.campo.SetFocus()
         wx.CallAfter(self._devolver_janela_antiga)
-        wx.CallAfter(self.conectar, True)
+        wx.CallAfter(self.conectar, True, True)
         if not self.cfg.get("aviso_visto"):
             wx.CallAfter(self._aviso_primeira_vez)
         if self.cfg["procurar_atualizacao"] and atualizador.compilado():
@@ -126,6 +127,10 @@ class ClaudeControl(wx.Frame):
         mj.AppendSeparator()
         self._item(mj, "Abrir um Claude novo com a conta &1\tCtrl+1", lambda e: self.abrir_claude(1))
         self._item(mj, "Abrir um Claude novo com a conta &2\tCtrl+2", lambda e: self.abrir_claude(2))
+        self._item(mj, "Abrir um Claude novo com a conta 1 em &outra pasta...\tCtrl+Shift+1",
+                   lambda e: self.abrir_em_outra_pasta(1))
+        self._item(mj, "Abrir um Claude novo com a conta 2 em o&utra pasta...\tCtrl+Shift+2",
+                   lambda e: self.abrir_em_outra_pasta(2))
         barra.Append(mj, "C&onversa")
 
         ma = wx.Menu()
@@ -167,7 +172,7 @@ class ClaudeControl(wx.Frame):
             achados.append((pid, limpar_titulo(titulo) or "Claude", janela, arq, conta))
         return achados
 
-    def conectar(self, anunciar):
+    def conectar(self, anunciar, inicio=False):
         achados = self._claudes()
         if not achados:
             self.pid = None
@@ -175,7 +180,10 @@ class ClaudeControl(wx.Frame):
             self.respostas = []
             self.caixa.SetValue("")
             self.SetStatusText("Nenhum Claude aberto.")
-            falar("Nenhum Claude aberto. Use o menu Conversa para abrir um, com a conta 1 ou a 2.")
+            if inicio and self.cfg["perguntar_abrir"]:
+                self.perguntar_abrir()
+            else:
+                falar("Nenhum Claude aberto. Use o menu Conversa para abrir um, com a conta 1 ou a 2.")
             return
         if len(achados) > 1:
             self.escolher_claude(achados)
@@ -218,8 +226,36 @@ class ClaudeControl(wx.Frame):
                 self.nome_conversa = limpar_titulo(titulo)
                 self.SetTitle("Claude Control - %s (conta %d)" % (self.nome_conversa, conta))
 
-    def abrir_claude(self, conta):
+    def perguntar_abrir(self):
+        """Ao abrir o Claude Control sem nenhum Claude aberto: oferece abrir um, sem precisar do terminal."""
         pasta = self.cfg["pasta_trabalho"]
+        opcoes = [("Conta 1, na pasta %s" % pasta, 1, False),
+                  ("Conta 2, na pasta %s" % pasta, 2, False),
+                  ("Conta 1, escolher outra pasta...", 1, True),
+                  ("Conta 2, escolher outra pasta...", 2, True)]
+        dlg = wx.SingleChoiceDialog(self, "Nenhum Claude aberto. Quer abrir um agora?", "Abrir o Claude",
+                                    [o[0] for o in opcoes])
+        escolheu = dlg.ShowModal() == wx.ID_OK
+        _, conta, outra = opcoes[dlg.GetSelection()]
+        dlg.Destroy()
+        if not escolheu:
+            falar("Nenhum Claude aberto. Use o menu Conversa para abrir um, com a conta 1 ou a 2.")
+        elif outra:
+            self.abrir_em_outra_pasta(conta)
+        else:
+            self.abrir_claude(conta)
+
+    def abrir_em_outra_pasta(self, conta):
+        dlg = wx.DirDialog(self, "Pasta onde o Claude da conta %d vai abrir" % conta, self.cfg["pasta_trabalho"])
+        pasta = dlg.GetPath() if dlg.ShowModal() == wx.ID_OK else None
+        dlg.Destroy()
+        if pasta:
+            self.abrir_claude(conta, pasta)
+        else:
+            falar("Cancelado.")
+
+    def abrir_claude(self, conta, pasta=None):
+        pasta = pasta or self.cfg["pasta_trabalho"]
         if not os.path.isdir(pasta):
             falar("A pasta onde o Claude abre não existe. Arrume nas configurações, seção Contas.")
             return
@@ -240,7 +276,7 @@ class ClaudeControl(wx.Frame):
         except OSError as erro:
             falar("Não consegui abrir o Claude: %s" % erro)
             return
-        falar("Abrindo o Claude com a conta %d. Espere uns segundos." % conta +
+        falar("Abrindo o Claude com a conta %d na pasta %s. Espere uns segundos." % (conta, os.path.basename(pasta) or pasta) +
               (" Se for a primeira vez, ele pede para entrar na conta: use Ctrl+L para ler a tela." if conta == 2 else ""))
         antes = set(pids_do_claude())
         wx.CallLater(6000, self._depois_de_abrir, antes, conta)
@@ -542,6 +578,17 @@ class ClaudeControl(wx.Frame):
         self.conectar(False)
         return bool(self.pid)
 
+    def _tecla_no_campo(self, e):
+        tecla = e.GetKeyCode()
+        if tecla in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and not (e.ShiftDown() or e.ControlDown() or e.AltDown()):
+            self._enter_no_campo(None)
+            return
+        if tecla == wx.WXK_TAB and not e.ControlDown():
+            # No campo de várias linhas o Tab escreveria um Tab: aqui ele continua passando para o próximo controle.
+            self.campo.Navigate(not e.ShiftDown())
+            return
+        e.Skip()
+
     def _enter_no_campo(self, e):
         texto = self.campo.GetValue().strip()
         if self.escolha:
@@ -556,7 +603,9 @@ class ClaudeControl(wx.Frame):
     def mandar(self, texto, nome=None, abre_menu=False):
         if not self._tem_claude():
             return False
-        texto = " ".join(texto.split())
+        # Mantém as linhas (viram linhas novas no pedido do Claude); só tira espaços sobrando.
+        linhas = [" ".join(l.split()) for l in texto.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+        texto = "\n".join(linhas).strip("\n")
         qtd = len(ler_conversa(self.arquivo)[0]) if self.arquivo else 0
         if not mandar_teclas(self.pid, texto):
             falar("Não consegui falar com o Claude. Nada foi enviado.")

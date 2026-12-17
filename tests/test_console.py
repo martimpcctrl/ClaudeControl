@@ -1,4 +1,13 @@
-from claudecontrol.console import achar_escolha, bloco_sendo_escrito, limpar_titulo
+from claudecontrol.console import (LEFT_CTRL_PRESSED, VK_J, achar_escolha, bloco_sendo_escrito, eventos_do_texto,
+                                   limpar_titulo)
+
+
+def test_quebra_de_linha_vira_ctrl_j():
+    ev = eventos_do_texto("a\r\nb\nc")
+    teclas = [(e.Event.Key.wVirtualKeyCode, e.Event.Key.uChar, e.Event.Key.dwControlKeyState)
+              for e in ev if e.Event.Key.bKeyDown]
+    assert [t[1] for t in teclas] == ["a", "\n", "b", "\n", "c"]
+    assert teclas[1][0] == VK_J and teclas[1][2] & LEFT_CTRL_PRESSED
 
 
 def test_permissao_numerada():

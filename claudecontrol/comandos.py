@@ -28,6 +28,7 @@ COMANDOS = [
 
 ATALHOS = [
     ("Enter no campo de pedido", "Envia o pedido para o Claude. Com o campo vazio, manda só o Enter."),
+    ("Shift+Enter no campo de pedido", "Pula linha no pedido, sem enviar. Colar um texto com várias linhas também mantém as linhas."),
     ("Quando o Claude perguntar", "O Claude Control avisa e lê as opções. Digite o número no campo de pedido e aperte Enter."),
     ("Ctrl+D", "Falar por voz: abre a digitação por voz do Windows no campo de pedido."),
     ("Ctrl+Shift+D", "Começa ou encerra a chamada de voz do Claude (/voice call e /voice hangup)."),
@@ -45,7 +46,8 @@ ATALHOS = [
     ("Shift+Esc", "Manda Esc para o Claude: fecha o menu dele ou interrompe. Na chamada, encerra a chamada."),
     ("Alt+M", "Troca o modo do Claude (como o Shift+Tab lá)."),
     ("Ctrl+J", "Mostra ou esconde a janela do Claude."),
-    ("Ctrl+1 / Ctrl+2", "Abre um Claude novo com a conta 1 ou a conta 2."),
+    ("Ctrl+1 / Ctrl+2", "Abre um Claude novo com a conta 1 ou a conta 2, na pasta das configurações (seção Contas)."),
+    ("Ctrl+Shift+1 / Ctrl+Shift+2", "Abre um Claude novo com a conta 1 ou a 2, escolhendo a pasta na hora."),
     ("Ctrl+vírgula", "Configurações do Claude Control."),
     ("F1", "Esta ajuda."),
 ]

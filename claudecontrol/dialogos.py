@@ -52,6 +52,7 @@ class DialogoConfig(wx.Dialog):
             ("esconder_claude", "Esconder a janela do Claude enquanto o Claude Control está aberto"),
             ("mostrar_ao_fechar", "Mostrar a janela do Claude de volta ao fechar o Claude Control"),
             ("procurar_atualizacao", "Procurar uma versão nova do Claude Control ao abrir"),
+            ("perguntar_abrir", "Se não tiver nenhum Claude aberto, perguntar se quer abrir um ao iniciar"),
         ],
         "Leitura": [
             ("tirar_markdown", "Tirar asteriscos, crases e marcas de título das respostas"),

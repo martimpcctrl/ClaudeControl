@@ -8,7 +8,8 @@ App para Windows, acessível para leitores de tela (NVDA), que usa o **Claude Co
 - abre o Claude com duas contas diferentes;
 - avisa e instala sozinho as versões novas.
 
-Ele não abre outro Claude por trás: usa o que você deixou aberto.
+Se já tiver um Claude aberto num terminal, ele usa esse. Se não tiver, ele oferece abrir um,
+sem você precisar abrir o terminal nem a pasta antes.
 
 > **Não é oficial.** O Claude Control não é feito, aprovado nem mantido pela Anthropic. "Claude" e "Claude Code"
 > são marcas da Anthropic, citadas só para dizer com qual programa ele funciona.
@@ -25,7 +26,9 @@ Baixe o **ClaudeControl-Instalador.exe** na página de versões (Releases). Ele 
 Não pede administrador. Também dá para baixar só o `ClaudeControl.exe` e abrir direto.
 Para deixar qualquer cópia portátil, crie um arquivo `portatil.txt` ao lado do exe.
 
-Abra com o Claude Code aberto num terminal. F1 mostra todos os atalhos e comandos. Ctrl+vírgula abre as configurações.
+Abra o Claude Control. Se nenhum Claude estiver aberto, ele pergunta com qual conta e em qual pasta abrir.
+Depois, Ctrl+1 e Ctrl+2 abrem um Claude novo na pasta das configurações, e Ctrl+Shift+1 e Ctrl+Shift+2
+deixam escolher a pasta na hora. F1 mostra todos os atalhos e comandos. Ctrl+vírgula abre as configurações.
 
 ## Rodar pelo código
 
