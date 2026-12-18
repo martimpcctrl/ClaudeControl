@@ -14,8 +14,8 @@ from .comandos import COMANDOS
 from .config import PASTA_CONFIG, carregar_config, salvar_config
 from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolha, trocar_marca, bloco_sendo_escrito, info_do_console,
                       ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, titulo_do_console, user32)
-from .conversas import (arquivos_recentes, conversa_do_processo, descrever_quando, ler_conversa, listar_conversas, limpar_markdown, mapa_de_titulos, normalizar,
-                        para_caixa)
+from .conversas import (arquivos_recentes, conversa_do_processo, descrever_quando, ler_conversa, ler_conversa_toda, listar_conversas, limpar_markdown,
+                        mapa_de_titulos, para_caixa, paragrafos_novos, tela_tem_texto_novo)
 from . import legal
 from .dialogos import DialogoAjuda, DialogoConfig, DialogoTexto
 from .fala import falar
@@ -38,6 +38,8 @@ class ClaudeControl(wx.Frame):
         self.indice = -1
         self.vendo_vivo = False       # a caixa mostra a resposta sendo escrita
         self.texto_vivo = ""
+        self.falados = set()          # parágrafos já falados enquanto acompanha (não fala de novo)
+        self.viu_trabalhando = False  # o Claude já esteve trabalhando desde o começo do acompanhamento
         self.esperando_desde = 0
         self.qtd_ao_enviar = 0
         self.mtime_visto = None          # última mudança da conversa que o Claude Control já olhou
@@ -449,11 +451,21 @@ class ClaudeControl(wx.Frame):
         antes = len(self.respostas)
         brutas, terminou, _ = ler_conversa(self.arquivo)
         self.respostas = [para_caixa(limpar_markdown(r) if self.cfg["tirar_markdown"] else r) for r in brutas]
-        if not terminou and not self.timer.IsRunning():
-            self._comecar_a_acompanhar(len(brutas))   # o Claude está trabalhando: mostra enquanto escreve
+        if not terminou:
+            # O Claude está trabalhando: mostra o que ele está fazendo agora (antes, com o acompanhamento já ligado,
+            # o F5 voltava para a resposta antiga e a caixa parava de se atualizar).
+            if not self.timer.IsRunning():
+                self._comecar_a_acompanhar(len(brutas))
+            elif self.cfg["mostrar_andamento"]:
+                self.vendo_vivo = True
+                self.texto_vivo = ""
+                self.SetStatusText("Claude escrevendo...")
+                self._ao_timer(None)
             if not silencioso:
-                falar("O Claude está escrevendo.")
+                falar("O Claude ainda está trabalhando.")
             return
+        if self.timer.IsRunning() and self.viu_trabalhando:
+            self.timer.Stop()   # o Claude já parou: o F5 mostra a resposta e encerra o acompanhamento
         if not self.respostas:
             self.caixa.SetValue("")
             self.SetStatusText("Ainda não tem resposta nesta conversa.")
@@ -531,6 +543,8 @@ class ClaudeControl(wx.Frame):
         self.qtd_ao_enviar = qtd
         self.esperando_desde = time.time()
         self.texto_vivo = ""
+        self.falados = set()
+        self.viu_trabalhando = False
         self.vendo_vivo = self.cfg["mostrar_andamento"]
         if self.vendo_vivo:
             self.caixa.SetValue("")
@@ -545,16 +559,29 @@ class ClaudeControl(wx.Frame):
         self._rever_arquivo()
         if not self.arquivo:
             return
-        brutas, terminou, andamento = ler_conversa(self.arquivo)
-        if terminou and len(brutas) > self.qtd_ao_enviar:
+        brutas, terminou, andamento, todos = ler_conversa_toda(self.arquivo)
+        if not terminou:
+            self.viu_trabalhando = True
+        nova = len(brutas) > self.qtd_ao_enviar
+        # Para quando chega a resposta, e também quando o Claude parou sem resposta nova (Esc, ou terminou só com
+        # ferramentas). Antes ficava acompanhando por horas, preso no último texto da tela, que podia ser antigo.
+        if terminou and (nova or self.viu_trabalhando or time.time() - self.esperando_desde > 120):
             self.timer.Stop()
+            self.mtime_visto = None   # a vigia olha a conversa de novo: o Claude pode voltar a trabalhar
             self.respostas = [para_caixa(limpar_markdown(r) if self.cfg["tirar_markdown"] else r) for r in brutas]
             self.indice = len(self.respostas) - 1
             if self.vendo_vivo:
                 self.vendo_vivo = False
-                self._mostrar(falar_numero=False)
+                if self.respostas:
+                    self._mostrar(falar_numero=False)
+                else:
+                    self.caixa.SetValue("")
+                    self.SetStatusText("Ainda não tem resposta nesta conversa.")
             if self.cfg["avisar_resposta"] and not self.chamada:
-                self._falar_resposta("Resposta pronta. ")
+                if nova:
+                    self._falar_resposta("Resposta pronta. ")
+                elif self.viu_trabalhando:
+                    falar("O Claude parou, sem resposta nova.", interromper=False)
             return
         linhas = ler_tela(self.pid) if self.pid else None
         escolha = achar_escolha(linhas)
@@ -571,10 +598,10 @@ class ClaudeControl(wx.Frame):
             return
         partes = [limpar_markdown(t) if self.cfg["tirar_markdown"] else t for t in andamento]
         tela = bloco_sendo_escrito(linhas)
-        if tela:
-            ja_tem = normalizar("\n".join(partes + brutas[-1:]))
-            if normalizar(tela)[:40] not in ja_tem:
-                partes.append(tela)
+        # O terminal do Claude às vezes mostra de novo mensagens antigas enquanto ele trabalha: o bloco da tela só
+        # entra se não é nada que o Claude já escreveu na conversa (antes só comparava com a última resposta).
+        if tela and tela_tem_texto_novo(tela, partes + andamento + todos + brutas):
+            partes.append(tela)
         self._por_texto_vivo("\n\n".join(partes))
 
     def _vigiar_conversa(self):
@@ -655,8 +682,10 @@ class ClaudeControl(wx.Frame):
             self.caixa.SetValue(texto)
         self.caixa.SetInsertionPoint(min(pos, self.caixa.GetLastPosition()))
         self.texto_vivo = texto
-        if self.cfg["ler_andamento"] and novo.strip() and not self.chamada:
-            falar(novo.strip(), interromper=False)
+        # Fala só os parágrafos que ainda não falou: quando a caixa é refeita, não repete tudo desde o começo.
+        falta = paragrafos_novos(novo, self.falados)
+        if self.cfg["ler_andamento"] and falta and not self.chamada:
+            falar("\n\n".join(falta), interromper=False)
 
     # ----- tela do Claude (menus dele) -----
 

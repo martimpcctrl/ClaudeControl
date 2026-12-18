@@ -181,7 +181,13 @@ def ler_conversa(arq):
     """(respostas, terminou, andamento).
     respostas: a resposta final de cada pedido seu (a saída de comandos como /cost também conta);
     terminou: o Claude parou de trabalhar; andamento: todos os textos do pedido atual, com os avisos."""
-    respostas, atual, andamento = [], [], []
+    return ler_conversa_toda(arq)[:3]
+
+
+def ler_conversa_toda(arq):
+    """Como ler_conversa, mais um quarto item: todos os textos que o Claude já escreveu na conversa (também os
+    avisos do meio de pedidos antigos), para reconhecer uma mensagem antiga que o terminal mostra de novo."""
+    respostas, atual, andamento, todos = [], [], [], []
     terminou = True
     ultimo_cmd = ""
     try:
@@ -221,15 +227,35 @@ def ler_conversa(arq):
                             continue
                         if b.get("type") == "text" and b.get("text", "").strip():
                             atual.append(b["text"].strip())
+                            todos.append(b["text"].strip())
                             andamento.append(b["text"].strip())
                         elif b.get("type") == "tool_use":
                             atual = []   # o texto antes de uma ferramenta era só aviso de andamento
                     terminou = msg.get("stop_reason") == "end_turn"
     except OSError:
-        return [], True, []
+        return [], True, [], []
     if atual and terminou:   # com o Claude ainda trabalhando, o texto do pedido atual não é resposta pronta
         respostas.append("\n\n".join(atual))
-    return respostas, terminou, ([] if terminou else andamento)
+    return respostas, terminou, ([] if terminou else andamento), todos
+
+
+def tela_tem_texto_novo(tela, conhecidos):
+    """O bloco da tela do Claude é texto ainda não lido na conversa? Mensagem antiga repetida pelo terminal não é."""
+    n = normalizar(tela)
+    if not n:
+        return False
+    return n[:40] not in normalizar("\n".join(conhecidos))
+
+
+def paragrafos_novos(texto, falados):
+    """Os parágrafos de `texto` que ainda não foram falados; guarda os novos em `falados` (um set)."""
+    novos = []
+    for p in re.split(r"(?:\r?\n){2,}", texto):
+        n = normalizar(p)
+        if n and n not in falados:
+            falados.add(n)
+            novos.append(p.strip())
+    return novos
 
 
 def limpar_markdown(t):

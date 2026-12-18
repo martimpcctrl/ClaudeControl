@@ -128,3 +128,32 @@ def test_interrompido_com_esc_conta_como_parado(tmp_path):
     respostas, terminou, _ = ler_conversa(arq)
     assert terminou
     assert respostas == ["Olá."]
+
+
+def test_mensagem_antiga_na_tela_nao_e_texto_novo(tmp_path):
+    from claudecontrol.conversas import ler_conversa_toda, tela_tem_texto_novo
+    arq = tmp_path / "c.jsonl"
+    _escrever(arq, [
+        _usuario("primeiro"),
+        _claude([_texto("Vou procurar os arquivos de configuração do projeto agora.")], fim="tool_use"),
+        _claude([{"type": "tool_use", "id": "1", "name": "Bash", "input": {}}], fim="tool_use"),
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "1", "content": "ok"}]}},
+        _claude([_texto("Pronto.")]),
+        _usuario("segundo"),
+        _claude([_texto("Olhando.")], fim="tool_use"),
+    ])
+    respostas, terminou, andamento, todos = ler_conversa_toda(str(arq))
+    assert not terminou
+    # O aviso do meio do primeiro pedido não está nas respostas nem no andamento, mas é antigo.
+    antiga = "Vou procurar os arquivos de configuração do projeto agora."
+    assert not tela_tem_texto_novo(antiga, andamento + todos + respostas)
+    assert tela_tem_texto_novo("Achei o problema no arquivo principal.", andamento + todos + respostas)
+    assert not tela_tem_texto_novo("", todos)
+
+
+def test_paragrafos_ja_falados_nao_repetem():
+    from claudecontrol.conversas import paragrafos_novos
+    falados = set()
+    assert paragrafos_novos("Um.\r\n\r\nDois.", falados) == ["Um.", "Dois."]
+    assert paragrafos_novos("Um.\r\n\r\nDois.\r\n\r\nTrês.", falados) == ["Três."]
+    assert paragrafos_novos("Dois.", falados) == []
