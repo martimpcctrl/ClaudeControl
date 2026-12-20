@@ -6,6 +6,15 @@ from .config import CONFIG_PADRAO
 from .fala import falar
 
 
+def dialogo_escolha(pai, pergunta, titulo, opcoes):
+    """Lista de escolha do wx com o botão Cancelar em português (o wx deixava "Cancel")."""
+    dlg = wx.SingleChoiceDialog(pai, pergunta, titulo, opcoes)
+    botao = dlg.FindWindow(wx.ID_CANCEL)
+    if botao:
+        botao.SetLabel("Cancelar")
+    return dlg
+
+
 class DialogoAjuda(wx.Dialog):
     def __init__(self, pai):
         super().__init__(pai, title="Ajuda do Claude Control", size=(700, 560))
@@ -21,7 +30,7 @@ class DialogoAjuda(wx.Dialog):
         texto_cmds = "\r\n".join(secoes)
         for rotulo, texto in (("Atalhos do Claude Control", texto_atalhos), ("Comandos do Claude (menu Comandos)", texto_cmds)):
             sz.Add(wx.StaticText(p, label=rotulo), 0, wx.LEFT | wx.TOP, 8)
-            caixa = wx.TextCtrl(p, value=texto, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+            caixa = wx.TextCtrl(p, value=texto, style=wx.TE_MULTILINE | wx.TE_READONLY)
             caixa.SetName(rotulo)
             sz.Add(caixa, 1, wx.EXPAND | wx.ALL, 8)
         sz.Add(wx.Button(p, wx.ID_CANCEL, "Fechar"), 0, wx.ALIGN_RIGHT | wx.ALL, 8)
@@ -36,8 +45,10 @@ class DialogoTexto(wx.Dialog):
         super().__init__(pai, title=titulo, size=(700, 560))
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)
+        # O leitor de tela tira o nome da caixa do texto que vem antes dela (sem ele, dizia só "edição").
+        sz.Add(wx.StaticText(p, label=titulo), 0, wx.LEFT | wx.TOP, 8)
         caixa = wx.TextCtrl(p, value=texto.replace("\r\n", "\n").replace("\n", "\r\n"),
-                            style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
+                            style=wx.TE_MULTILINE | wx.TE_READONLY)
         caixa.SetName(titulo)
         sz.Add(caixa, 1, wx.EXPAND | wx.ALL, 8)
         sz.Add(wx.Button(p, wx.ID_OK, botao), 0, wx.ALIGN_RIGHT | wx.ALL, 8)
@@ -89,8 +100,10 @@ class DialogoConfig(wx.Dialog):
                                                 "A chamada (Ctrl+Shift+D) usa a voz do próprio Claude."), 0, wx.ALL, 8)
             if nome == "Contas":
                 s2.Add(wx.StaticText(pg, label="A conta 1 é a do Claude que você já usa."), 0, wx.ALL, 8)
-                self.conta2 = self._campo_pasta(pg, s2, "Pasta da conta 2 do Claude", cfg["conta2_pasta"])
-                self.trabalho = self._campo_pasta(pg, s2, "Pasta onde o Claude novo abre", cfg["pasta_trabalho"])
+                self.conta2 = self._campo_pasta(pg, s2, "Pasta da conta 2 do Claude", cfg["conta2_pasta"],
+                                                "Procurar a pasta da conta 2...")
+                self.trabalho = self._campo_pasta(pg, s2, "Pasta onde o Claude novo abre", cfg["pasta_trabalho"],
+                                                  "Procurar a pasta do Claude novo...")
             pg.SetSizer(s2)
             self.abas.AddPage(pg, nome)
         sz.Add(self.abas, 1, wx.EXPAND | wx.ALL, 8)
@@ -102,13 +115,13 @@ class DialogoConfig(wx.Dialog):
         p.SetSizer(sz)
         self.Bind(wx.EVT_CHAR_HOOK, self._tecla)
 
-    def _campo_pasta(self, pg, s2, rotulo, valor):
+    def _campo_pasta(self, pg, s2, rotulo, valor, rotulo_botao):
         s2.Add(wx.StaticText(pg, label=rotulo), 0, wx.LEFT | wx.TOP, 8)
         linha = wx.BoxSizer(wx.HORIZONTAL)
         campo = wx.TextCtrl(pg, value=valor)
         campo.SetName(rotulo)
-        botao = wx.Button(pg, label="Procurar...")
-        botao.SetName("Procurar " + rotulo.lower())
+        # O leitor de tela fala o texto do botão (o SetName não chega a ele): cada botão diz de qual pasta é.
+        botao = wx.Button(pg, label=rotulo_botao)
 
         def procurar(e):
             dlg = wx.DirDialog(self, rotulo, campo.GetValue())

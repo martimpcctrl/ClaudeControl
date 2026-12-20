@@ -17,7 +17,7 @@ from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolh
 from .conversas import (arquivos_recentes, conversa_do_processo, descrever_quando, ler_conversa, ler_conversa_toda, listar_conversas, limpar_markdown,
                         mapa_de_titulos, para_caixa, paragrafos_novos, tela_tem_texto_novo)
 from . import legal
-from .dialogos import DialogoAjuda, DialogoConfig, DialogoTexto
+from .dialogos import DialogoAjuda, DialogoConfig, DialogoTexto, dialogo_escolha
 from .fala import falar
 from .teclado import tecla_win_h
 from .versao import VERSAO
@@ -52,13 +52,14 @@ class ClaudeControl(wx.Frame):
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)
         sz.Add(wx.StaticText(p, label="Resposta do Claude"), 0, wx.LEFT | wx.TOP, 6)
-        self.caixa = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2 | wx.TE_PROCESS_ENTER)
+        # Caixa de edição comum do Windows (sem TE_RICH2): o leitor de tela a trata como as outras caixas de texto.
+        self.caixa = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_PROCESS_ENTER)
         self.caixa.SetName("Resposta do Claude")
         sz.Add(self.caixa, 1, wx.EXPAND | wx.ALL, 6)
         sz.Add(wx.StaticText(p, label="Pedido para o Claude (Enter envia, Shift+Enter pula linha)"), 0, wx.LEFT, 6)
         # Várias linhas: colar um texto com quebras mantém as quebras, e Shift+Enter cria linha nova.
         # TE_PROCESS_ENTER: o Enter vai para o campo (sem ele, a janela pegava o Enter e o Windows dava o som de erro).
-        self.campo = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_RICH2 | wx.TE_PROCESS_ENTER, size=(-1, 90))
+        self.campo = wx.TextCtrl(p, style=wx.TE_MULTILINE | wx.TE_PROCESS_ENTER, size=(-1, 90))
         self.campo.SetName("Pedido para o Claude")
         sz.Add(self.campo, 0, wx.EXPAND | wx.ALL, 6)
         p.SetSizer(sz)
@@ -111,7 +112,7 @@ class ClaudeControl(wx.Frame):
         self._item(m, "C&hamada com o Claude\tCtrl+Shift+D", lambda e: self.alternar_chamada())
         self._item(m, "&Microfone mudo na chamada\tCtrl+Shift+M", lambda e: self.alternar_mudo())
         m.AppendSeparator()
-        self._item(m, "Con&figurações\tCtrl+,", lambda e: self.configurar())
+        self._item(m, "C&onfigurações\tCtrl+,", lambda e: self.configurar())
         self._item(m, "&Sair\tAlt+F4", lambda e: self.Close())
         barra.Append(m, "&Respostas")
 
@@ -138,7 +139,7 @@ class ClaudeControl(wx.Frame):
         self._item(mj, "Nova conversa em outra &pasta...\tCtrl+O", lambda e: self.abrir_em_outra_pasta())
         self._item(mj, "Continuar uma conversa &antiga...\tCtrl+Shift+O", lambda e: self.conversa_antiga())
         self._item(mj, "&Mostrar ou esconder a janela do Claude\tCtrl+J", lambda e: self.alternar_janela())
-        self._item(mj, "&Procurar o Claude de novo", lambda e: self.conectar(True))
+        self._item(mj, "P&rocurar o Claude de novo", lambda e: self.conectar(True))
         self._item(mj, "&Escolher outro Claude aberto...", lambda e: self.escolher_claude())
         mj.AppendSeparator()
         self._item(mj, "Abrir um Claude novo com a conta &1\tCtrl+1", lambda e: self.abrir_claude(1))
@@ -218,7 +219,7 @@ class ClaudeControl(wx.Frame):
             self.conectar(True)
             return
         nomes = ["%s (conta %d)" % (a[1], a[4]) for a in achados]
-        dlg = wx.SingleChoiceDialog(self, "Qual Claude você quer usar?", "Escolher Claude", nomes)
+        dlg = dialogo_escolha(self, "Qual Claude você quer usar?", "Escolher Claude", nomes)
         if dlg.ShowModal() == wx.ID_OK:
             self._usar(*achados[dlg.GetSelection()])
             self.atualizar(anunciar_conversa=True)
@@ -262,7 +263,7 @@ class ClaudeControl(wx.Frame):
                   ("Conta 1, escolher outra pasta...", 1, True),
                   ("Conta 2, escolher outra pasta...", 2, True),
                   ("Continuar uma conversa antiga...", 0, False)]
-        dlg = wx.SingleChoiceDialog(self, "Nenhum Claude aberto. Quer abrir um agora?", "Abrir o Claude",
+        dlg = dialogo_escolha(self, "Nenhum Claude aberto. Quer abrir um agora?", "Abrir o Claude",
                                     [o[0] for o in opcoes])
         escolheu = dlg.ShowModal() == wx.ID_OK
         _, conta, outra = opcoes[dlg.GetSelection()]
@@ -286,7 +287,7 @@ class ClaudeControl(wx.Frame):
             falar("Cancelado.")
             return
         if conta is None:
-            dlg = wx.SingleChoiceDialog(self, "Com qual conta?", "Conta do Claude", ["Conta 1", "Conta 2"])
+            dlg = dialogo_escolha(self, "Com qual conta?", "Conta do Claude", ["Conta 1", "Conta 2"])
             dlg.SetSelection(1 if self.conta == 2 else 0)
             conta = dlg.GetSelection() + 1 if dlg.ShowModal() == wx.ID_OK else None
             dlg.Destroy()
@@ -308,7 +309,7 @@ class ClaudeControl(wx.Frame):
         nomes = ["%s. %s, pasta %s (conta %d)" % (c["titulo"], descrever_quando(c["quando"]),
                                                    os.path.basename(c["pasta"]) or c["pasta"] or "?", c["conta"])
                  for c in conversas]
-        dlg = wx.SingleChoiceDialog(self, "Qual conversa você quer continuar? A mais nova vem primeiro.",
+        dlg = dialogo_escolha(self, "Qual conversa você quer continuar? A mais nova vem primeiro.",
                                     "Continuar uma conversa antiga", nomes)
         escolhida = conversas[dlg.GetSelection()] if dlg.ShowModal() == wx.ID_OK else None
         dlg.Destroy()
@@ -774,12 +775,10 @@ class ClaudeControl(wx.Frame):
         e.Skip()
 
     def _letra_na_caixa(self, e):
-        # Digitar na caixa de resposta (só leitura) fazia o som de erro: a letra vai para o campo de pedido.
+        # A caixa de resposta é só de leitura: a letra é ignorada, sem o som de erro e sem tirar você da caixa.
+        # (Antes a letra ia para o campo de pedido, e a caixa não parecia uma caixa de leitura.)
         codigo = e.GetUnicodeKey()
         if codigo >= 32 and not (e.ControlDown() or e.AltDown()):
-            self.campo.SetFocus()
-            self.campo.SetInsertionPointEnd()
-            self.campo.WriteText(chr(codigo))
             return
         e.Skip()
 
