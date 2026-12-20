@@ -1,23 +1,29 @@
 """Comandos do Claude que aparecem no menu e na ajuda, e os atalhos do Claude Control."""
 
 
-# (seção, nome no menu, texto enviado, explicação, abre um menu na tela do Claude?)
+# (seção, nome no menu, texto enviado, explicação, tela: False = resposta normal, True = abre um menu na tela do
+# Claude, "painel" = o Claude Control lê o painel, mostra na caixa de resposta e fecha o painel sozinho)
 COMANDOS = [
     ("Código", "Code review", "/code-review", "Revisa as mudanças procurando erros.", False),
     ("Código", "Simplificar o código", "/simplify", "Limpa e simplifica o código mudado.", False),
     ("Código", "Revisão de segurança", "/security-review", "Procura problemas de segurança nas mudanças.", False),
     ("Git", "Fazer o commit", "faça o commit", "Pede o commit local do que foi feito.", False),
     ("Git", "Enviar para o GitHub", "sobe", "Pede para enviar os commits para o GitHub.", False),
-    ("Informações", "Ver o uso", "/usage", "Mostra quanto do seu plano já foi usado.", True),
+    ("Informações", "Ver o uso", "/usage", "Mostra quanto do seu plano já foi usado, na caixa de resposta.", "painel"),
     ("Informações", "Custo desta conversa", "/cost", "Mostra quanto esta conversa gastou.", False),
     ("Informações", "Espaço da conversa", "/context", "Mostra quanto da memória da conversa já foi usada.", False),
-    ("Informações", "Situação do Claude", "/status", "Mostra versão, modelo e conta.", True),
+    ("Informações", "Situação do Claude", "/status", "Mostra versão, modelo e conta, na caixa de resposta.", "painel"),
+    ("Informações", "Novidades do Claude Code", "/changelog", "Mostra o que mudou nas versões do Claude Code.", True),
     ("Conversa", "Nova conversa (limpar)", "/clear", "Começa do zero, esquecendo esta conversa.", False),
     ("Conversa", "Resumir a conversa", "/compact", "Resume a conversa para liberar espaço.", False),
     ("Conversa", "Abrir conversa antiga", "/resume", "Mostra a lista de conversas antigas.", True),
+    ("Conversa", "Exportar a conversa", "/export", "Salva a conversa num arquivo ou copia para a área de transferência.", True),
     ("Ajustes do Claude", "Trocar o modelo", "/model", "Escolhe qual modelo do Claude usar.", True),
+    ("Ajustes do Claude", "Esforço do modelo", "/effort", "Escolhe quanto o modelo pensa antes de responder.", True),
     ("Ajustes do Claude", "Configurações do Claude", "/config", "Abre as configurações do próprio Claude.", True),
     ("Ajustes do Claude", "Memória", "/memory", "Abre os arquivos de memória do Claude.", True),
+    ("Ajustes do Claude", "Servidores MCP", "/mcp", "Mostra e reconecta os servidores MCP (como o do NVDA).", True),
+    ("Ajustes do Claude", "Permissões", "/permissions", "Mostra e muda o que o Claude pode fazer sem perguntar.", True),
     ("Ajustes do Claude", "Entrar na conta (login)", "/login", "Entra numa conta do Claude (abre o navegador).", True),
     ("Ajustes do Claude", "Ajuda do Claude", "/help", "Mostra a ajuda do próprio Claude.", True),
     ("Voz", "Começar a chamada", "/voice call", "Conversa falando com o Claude, como uma ligação.", False),

@@ -198,8 +198,11 @@ def ler_conversa_toda(arq):
                 except ValueError:
                     continue
                 tipo = d.get("type")
-                if tipo == "user" and not d.get("isSidechain"):
-                    texto = _texto_usuario(d)
+                # O Claude Code novo guarda os comandos (/context, /cost...) e a saída deles como "system"
+                # local_command; o antigo guardava como "user". Os dois são lidos do mesmo jeito.
+                comando = tipo == "system" and d.get("subtype") == "local_command"
+                if (tipo == "user" or comando) and not d.get("isSidechain"):
+                    texto = (d.get("content") or "") if comando else _texto_usuario(d)
                     nome_cmd = _NOME_CMD.search(texto)
                     if nome_cmd:
                         ultimo_cmd = nome_cmd.group(1)
@@ -207,7 +210,7 @@ def ler_conversa_toda(arq):
                     if saida and ultimo_cmd in CMDS_IGNORADOS:
                         pass
                     elif saida:
-                        s = _ANSI.sub("", saida.group(1)).strip()
+                        s = limpar_desenhos(_ANSI.sub("", saida.group(1)))
                         if s:
                             if atual:
                                 respostas.append("\n\n".join(atual))
@@ -256,6 +259,17 @@ def paragrafos_novos(texto, falados):
             falados.add(n)
             novos.append(p.strip())
     return novos
+
+
+_DESENHOS = re.compile(r"[⛁⛀⛶⛝█▌▍▎▏▋▊▉░▒▓┃▔]")
+
+
+def limpar_desenhos(t):
+    """Tira os quadradinhos e as barras que o Claude desenha (como no /context e no /usage): o leitor de tela
+    lia cada um. Cada linha fica sem os espaços que sobram, e linhas vazias seguidas viram uma só."""
+    linhas = [" ".join(_DESENHOS.sub("", l).split()) for l in t.splitlines()]
+    t = "\n".join(linhas).strip()
+    return re.sub(r"\n{3,}", "\n\n", t)
 
 
 def limpar_markdown(t):

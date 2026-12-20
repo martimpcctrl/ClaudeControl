@@ -85,3 +85,48 @@ def test_pergunta_com_marca_simples():
 
 def test_linha_do_pedido_nao_vira_pergunta():
     assert achar_escolha(["> oi tudo bem", "  ? for shortcuts"]) is None
+
+
+_TELA_USO = [
+    " ▝▝   ▝▝   ~\\Documents\\litezapp",
+    "",
+    "▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔",
+    "  Settings  Status   Config   Usage   Stats",
+    "",
+    "  Current session",
+    "  █████████▌ ┃                                       19% used",
+    "  Resets 3:30pm (America/Sao_Paulo) · 1h 9m of 5h",
+    "",
+    "  Current week (all models)",
+    "  ██████████████████████████████████████████████▌ ┃  93% used",
+    "  Resets Dec 20, 6pm (America/Sao_Paulo) · day 7 of 7",
+    "",
+    "  MCP servers             % of usage",
+    "  screenreader                   14%",
+    "                                                     ↓",
+]
+
+
+def test_painel_do_uso():
+    from claudecontrol.console import resumo_do_uso, texto_do_painel
+    texto = texto_do_painel(_TELA_USO)
+    assert texto.split("\n")[:3] == ["Sessão atual", "19% usado", "Renova 3:30pm (America/Sao_Paulo) · 1h 9m of 5h"]
+    assert "Settings" not in texto and "█" not in texto and "↓" not in texto
+    assert texto.endswith("screenreader 14%")
+    assert resumo_do_uso(texto) == ("Sessão atual: 19% usado, renova 3:30pm. "
+                                    "Semana atual (todos os modelos): 93% usado, renova Dec 20, 6pm.")
+
+
+def test_painel_do_status_para_na_dica_do_rodape():
+    from claudecontrol.console import resumo_do_uso, texto_do_painel
+    tela = ["  Settings  Status   Config   Usage   Stats", "", "  Version:           2.1.351",
+            "  Model:             Default", "", "  ←/→ to switch · esc to close"]
+    texto = texto_do_painel(tela)
+    assert texto == "Version: 2.1.351\nModel: Default"
+    assert resumo_do_uso(texto) == ""
+
+
+def test_sem_painel_na_tela():
+    from claudecontrol.console import texto_do_painel
+    assert texto_do_painel(["● Oi", "❯ "]) == ""
+    assert texto_do_painel(None) == ""

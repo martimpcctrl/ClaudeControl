@@ -271,6 +271,58 @@ def bloco_sendo_escrito(linhas):
     return "\n".join(bloco)
 
 
+_DESENHO_PAINEL = re.compile(r"[█▌▍▎▏▋▊▉░▒▓┃▔─━↓↑]")
+_ABAS_PAINEL = ("Settings", "Status", "Config", "Usage")
+_TRADUCOES_USO = [
+    (re.compile(r"^Current session$"), "Sessão atual"),
+    (re.compile(r"^Current week \(all models\)$"), "Semana atual (todos os modelos)"),
+    (re.compile(r"^Current week \((.+)\)$"), r"Semana atual (\1)"),
+    (re.compile(r"(\d+(?:\.\d+)?)% used"), r"\1% usado"),
+    (re.compile(r"^Resets "), "Renova "),
+]
+
+
+def texto_do_painel(linhas):
+    """O painel que o /usage e o /status abrem (abas Settings, Status, Config, Usage), como texto limpo:
+    sem as barras desenhadas, sem a linha das abas e sem a dica do rodapé. "" se o painel não está na tela."""
+    if not linhas:
+        return ""
+    topo = next((i for i, l in enumerate(linhas) if all(a in l for a in _ABAS_PAINEL)), None)
+    if topo is None:
+        return ""
+    saida = []
+    for l in linhas[topo + 1:]:
+        if "esc to close" in l or "to switch" in l:
+            break
+        l = " ".join(_DESENHO_PAINEL.sub(" ", l).split())
+        for padrao, troca in _TRADUCOES_USO:
+            l = padrao.sub(troca, l)
+        if l or (saida and saida[-1]):
+            saida.append(l)
+    while saida and not saida[-1]:
+        saida.pop()
+    return "\n".join(saida)
+
+
+_RENOVA = re.compile(r"^Renova (.+?)(?: \(|$| ·)")
+
+
+def resumo_do_uso(texto):
+    """Frase curta para falar: "Sessão atual: 19% usado, renova 3:30pm. ..." (só o que tem porcentagem)."""
+    linhas = texto.split("\n")
+    partes = []
+    for i, l in enumerate(linhas):
+        m = re.match(r"^(\d+(?:\.\d+)?)% usado$", l)
+        if not m or i == 0:
+            continue
+        frase = "%s: %s%% usado" % (linhas[i - 1], m.group(1))
+        renova = _RENOVA.match(linhas[i + 1]) if i + 1 < len(linhas) else None
+        if renova:
+            frase += ", renova " + renova.group(1)
+        partes.append(frase + ".")
+    return " ".join(partes)
+
+
 _BORDA = re.compile(r"[│╭╮╰╯┃]")
 # Algumas versões do Claude marcam a opção escolhida com ">" em vez de "❯": vira "❯" antes de procurar.
 _MARCA_SIMPLES = re.compile(r"^([\s│┃]*)>(?=\s)")

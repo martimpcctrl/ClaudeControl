@@ -157,3 +157,24 @@ def test_paragrafos_ja_falados_nao_repetem():
     assert paragrafos_novos("Um.\r\n\r\nDois.", falados) == ["Um.", "Dois."]
     assert paragrafos_novos("Um.\r\n\r\nDois.\r\n\r\nTrês.", falados) == ["Três."]
     assert paragrafos_novos("Dois.", falados) == []
+
+
+def test_comando_no_formato_novo_vira_resposta(tmp_path):
+    # Claude Code 2.1.351 em diante: comando e saída vêm como "system" local_command, mais um "user" isMeta
+    # com a mesma saída em markdown (que não pode virar pedido).
+    arq = tmp_path / "c.jsonl"
+    _escrever(arq, [
+        {"type": "system", "subtype": "local_command", "content": "<command-name>/context</command-name>"},
+        {"type": "system", "subtype": "local_command",
+         "content": "<local-command-stdout> \x1b[1mContext usage\x1b[22m\n\x1b[38;2;1;1;1m⛁ ⛁ ⛶ \x1b[39m  Opus 5.5\n"
+                    "   ⛶ ⛶   42k/400k tokens (10%)</local-command-stdout>"},
+        {"type": "user", "isMeta": True, "message": {"content": "## Context Usage"}},
+    ])
+    respostas, terminou, _ = ler_conversa(str(arq))
+    assert respostas == ["Context usage\nOpus 5.5\n42k/400k tokens (10%)"]
+    assert terminou
+
+
+def test_limpar_desenhos():
+    from claudecontrol.conversas import limpar_desenhos
+    assert limpar_desenhos("⛁ ⛀ ⛶   Opus\n\n\n\n  █████▌ ┃  19%") == "Opus\n\n19%"

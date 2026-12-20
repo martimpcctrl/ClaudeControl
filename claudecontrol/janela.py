@@ -13,7 +13,8 @@ from . import atualizador
 from .comandos import COMANDOS
 from .config import PASTA_CONFIG, carregar_config, salvar_config
 from .console import (ENTER, ESC, SETA_BAIXO, SETA_CIMA, SHIFT_TAB, achar_escolha, trocar_marca, bloco_sendo_escrito, info_do_console,
-                      ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, titulo_do_console, user32)
+                      ler_tela, limpar_titulo, mandar_teclas, pids_do_claude, resumo_do_uso, texto_do_painel,
+                      titulo_do_console, user32)
 from .conversas import (arquivos_recentes, conversa_do_processo, descrever_quando, ler_conversa, ler_conversa_toda, listar_conversas, limpar_markdown,
                         mapa_de_titulos, para_caixa, paragrafos_novos, tela_tem_texto_novo)
 from . import legal
@@ -708,6 +709,27 @@ class ClaudeControl(wx.Frame):
             falar("Tela do Claude." + (" Escolhida: " + escolhida if escolhida else ""))
             self.caixa.SetFocus()
 
+    def mostrar_painel(self, nome, tentativa=1):
+        """Depois do /usage ou do /status: lê o painel na tela do Claude, mostra limpo na caixa de resposta,
+        fala o resumo e fecha o painel (Esc), para o Claude ficar pronto para o próximo pedido."""
+        if not self._tem_claude():
+            return
+        texto = texto_do_painel(ler_tela(self.pid))
+        if not texto:
+            if tentativa < 3:   # o painel pode demorar a abrir
+                wx.CallLater(1500, self.mostrar_painel, nome, tentativa + 1)
+            else:
+                self.mostrar_tela()   # não reconheci o painel: mostra a tela como está
+            return
+        mandar_teclas(self.pid, teclas=[ESC])
+        self.vendo_vivo = False
+        self.caixa.SetValue(para_caixa(nome + "\n\n" + texto))
+        self.caixa.SetInsertionPoint(0)
+        self.SetStatusText(nome)
+        self.caixa.SetFocus()
+        resumo = resumo_do_uso(texto)
+        falar(nome + ". " + (resumo or "Está na caixa de resposta."))
+
     def tecla_menu(self, tecla, aviso=None):
         if not self._tem_claude():
             return
@@ -836,6 +858,10 @@ class ClaudeControl(wx.Frame):
             return False
         time.sleep(0.3)   # Enter separado: junto do texto, o Claude podia achar que era parte de uma colagem
         mandar_teclas(self.pid, teclas=[ENTER])
+        if abre_menu == "painel":
+            falar("Lendo " + (nome or texto) + "...")
+            wx.CallLater(2500, self.mostrar_painel, nome or texto)
+            return True
         if abre_menu and self.cfg["ler_tela_apos_menu"]:
             falar("Enviado: " + (nome or texto) + ".")
             wx.CallLater(1500, self.mostrar_tela)
