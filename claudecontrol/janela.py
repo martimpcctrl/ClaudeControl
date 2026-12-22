@@ -51,6 +51,7 @@ class ClaudeControl(wx.Frame):
         self.escolha_respondida = ""     # a que você já respondeu (não avisa de novo enquanto some da tela)
         self.limpando = False            # /clear ainda sendo processado pelo Claude: segura o próximo envio
         self.pedido_pendente = None      # pedido digitado durante esse instante, mandado assim que ele passar
+        self.timer_limpeza = None        # o fim desse instante (só um por vez)
 
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)
@@ -406,15 +407,22 @@ class ClaudeControl(wx.Frame):
         # Por isso o envio real fica seguro por um instante (sem atrasar a fala nem travar o campo).
         self.limpando = True
         self.pedido_pendente = None
-        wx.CallLater(900, self._fim_da_limpeza)
+        if self.timer_limpeza:
+            self.timer_limpeza.Stop()    # Ctrl+N de novo: o tempo do anterior não pode liberar o envio antes da hora
+        self.timer_limpeza = wx.CallLater(900, self._fim_da_limpeza)
         falar("Conversa nova. Pode fazer o pedido.")
 
     def _fim_da_limpeza(self):
+        if not self:
+            return   # a janela fechou nesse meio tempo
         self.limpando = False
         if self.pedido_pendente is not None:
             texto, self.pedido_pendente = self.pedido_pendente, None
-            if self.mandar(texto, "pedido"):
-                self.campo.SetValue("")
+            if not self.mandar(texto, "pedido"):
+                # Não foi: o pedido volta para o campo, antes do que você já tiver digitado depois dele.
+                depois = self.campo.GetValue()
+                self.campo.SetValue(texto + "\n" + depois if depois else texto)
+                self.campo.SetInsertionPointEnd()
 
     def _mostrar_janela(self, mostrar):
         if not self.janela_claude or not user32.IsWindow(self.janela_claude):
@@ -861,9 +869,15 @@ class ClaudeControl(wx.Frame):
             self.tecla_menu(ENTER, "Enter enviado.")
             return
         if self.limpando:
-            # Ainda na janela do /clear: guarda o pedido (sem apagar o campo) e manda assim que ela passar,
-            # em vez de arriscar que essas teclas se percam no meio da transição do Claude.
-            self.pedido_pendente = texto
+            # Ainda na janela do /clear: guarda o pedido e manda assim que ela passar, em vez de arriscar que
+            # essas teclas se percam no meio da transição do Claude. O campo fica livre, como num envio comum:
+            # o que você digitar depois não se mistura com o pedido guardado nem é apagado.
+            if self.pedido_pendente is None:
+                self.pedido_pendente = texto
+            else:
+                self.pedido_pendente += "\n" + texto
+            self.campo.SetValue("")
+            falar("Só um instante, já envio.")
             return
         if self.mandar(texto, "pedido"):
             self.campo.SetValue("")
