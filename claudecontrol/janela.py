@@ -130,9 +130,12 @@ class ClaudeControl(wx.Frame):
 
         mt = wx.Menu()
         self._item(mt, "&Ler a tela do Claude\tCtrl+L", lambda e: self.mostrar_tela())
-        self._item(mt, "Opção &acima\tAlt+Up", lambda e: self.tecla_menu(SETA_CIMA))
-        self._item(mt, "Opção a&baixo\tAlt+Down", lambda e: self.tecla_menu(SETA_BAIXO))
-        self._item(mt, "&Confirmar (Enter)\tAlt+Enter", lambda e: self.tecla_menu(ENTER))
+        # Nada de Alt aqui: Alt+Up, Alt+Down e Alt+Enter brigavam com a navegação do próprio menu do Windows
+        # (Alt é a tecla que abre o menu, então Alt+seta ia direto para o item em vez de deixar a seta navegar
+        # entre as categorias com Alt sozinho).
+        self._item(mt, "Opção &acima\tCtrl+Shift+Up", lambda e: self.tecla_menu(SETA_CIMA))
+        self._item(mt, "Opção a&baixo\tCtrl+Shift+Down", lambda e: self.tecla_menu(SETA_BAIXO))
+        self._item(mt, "&Confirmar (Enter)\tCtrl+Shift+Enter", lambda e: self.tecla_menu(ENTER))
         self._item(mt, "&Fechar ou interromper (Esc)\tShift+Esc", lambda e: self.esc())
         self._item(mt, "Trocar o &modo do Claude\tAlt+M", lambda e: self.tecla_menu(SHIFT_TAB))
         barra.Append(mt, "&Tela do Claude")
