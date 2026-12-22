@@ -49,6 +49,8 @@ class ClaudeControl(wx.Frame):
         self.mudo = False
         self.escolha = None              # pergunta do Claude esperando você digitar o número
         self.escolha_respondida = ""     # a que você já respondeu (não avisa de novo enquanto some da tela)
+        self.limpando = False            # /clear ainda sendo processado pelo Claude: segura o próximo envio
+        self.pedido_pendente = None      # pedido digitado durante esse instante, mandado assim que ele passar
 
         p = wx.Panel(self)
         sz = wx.BoxSizer(wx.VERTICAL)
@@ -396,7 +398,20 @@ class ClaudeControl(wx.Frame):
         self.SetStatusText("Conversa nova")
         self.campo.SetValue("")
         self.campo.SetFocus()
+        # O Claude ainda está processando o /clear por um instante: um pedido enviado rápido demais (leitor de
+        # tela, ditado) podia chegar no console durante essa transição e se perder, sem nenhum aviso de erro.
+        # Por isso o envio real fica seguro por um instante (sem atrasar a fala nem travar o campo).
+        self.limpando = True
+        self.pedido_pendente = None
+        wx.CallLater(900, self._fim_da_limpeza)
         falar("Conversa nova. Pode fazer o pedido.")
+
+    def _fim_da_limpeza(self):
+        self.limpando = False
+        if self.pedido_pendente is not None:
+            texto, self.pedido_pendente = self.pedido_pendente, None
+            if self.mandar(texto, "pedido"):
+                self.campo.SetValue("")
 
     def _mostrar_janela(self, mostrar):
         if not self.janela_claude or not user32.IsWindow(self.janela_claude):
@@ -841,6 +856,11 @@ class ClaudeControl(wx.Frame):
             return
         if not texto:
             self.tecla_menu(ENTER, "Enter enviado.")
+            return
+        if self.limpando:
+            # Ainda na janela do /clear: guarda o pedido (sem apagar o campo) e manda assim que ela passar,
+            # em vez de arriscar que essas teclas se percam no meio da transição do Claude.
+            self.pedido_pendente = texto
             return
         if self.mandar(texto, "pedido"):
             self.campo.SetValue("")
